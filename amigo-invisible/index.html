@@ -157,8 +157,11 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
  <div id="done" class="glass">
   <h2>¡Sorteo hecho!</h2>
   <p class="note" style="margin-top:0">El muñeco ya ha repartido los regalos. Ni tú sabes quién le regala a quién.</p>
-  <h2 style="font-size:20px">Cada uno en su casa: por WhatsApp</h2>
-  <p class="note" style="margin-top:0">Pulsa «Enviar» en cada nombre y elige a esa persona en WhatsApp.</p>
+  <h2 style="font-size:20px">Al grupo de la familia</h2>
+  <p class="note" style="margin-top:0">Un solo mensaje para todos: cada uno entra, toca su nombre y descubre el suyo.</p>
+  <a class="btn big wa" id="waGroup" target="_blank" rel="noopener" style="margin-top:10px">Enviar al grupo de WhatsApp</a>
+  <h2 style="font-size:20px">O a cada uno por privado</h2>
+  <p class="note" style="margin-top:0">Más secreto: pulsa «Enviar» en cada nombre y elige a esa persona.</p>
   <div class="envs" id="envs"></div>
   <h2 style="font-size:20px">¿Estáis juntos?</h2>
   <button class="btn big gold" id="goPass">Pasar el móvil</button>
@@ -169,11 +172,11 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
 </section>
 
 <section id="pass">
- <div class="top"><h1 style="font-size:clamp(36px,10vw,52px)">¡A pasar el móvil!</h1>
- <p class="sub">Que cada uno toque su nombre. Los demás, a mirar al techo.</p></div>
+ <div class="top"><h1 id="passH" style="font-size:clamp(36px,10vw,52px)">¡A pasar el móvil!</h1>
+ <p class="sub" id="passSub">Que cada uno toque su nombre. Los demás, a mirar al techo.</p></div>
  <div class="glass" style="margin-top:18px;padding-top:2px"><div class="names" id="names"></div>
  <p class="left" id="left"></p></div>
- <div class="ask" id="ask"><p id="askTxt"></p><p class="small">Que no mire nadie más.</p>
+ <div class="ask" id="ask"><p id="askTxt"></p><p class="small" id="askSub">Que no mire nadie más.</p>
   <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="askYes" style="background:var(--red)">Sí, soy yo</button><button class="btn" id="askNo">No</button></div></div>
  <div class="row" style="justify-content:center;margin-top:30px"><button class="link" id="passOut">Volver</button></div>
 </section>
@@ -317,9 +320,11 @@ function hacer() {
 function mensaje(s) {
   return `⛄ ¡Hola, ${s.name}! El muñeco de nieve ya ha hecho El Sorteo del amigo invisible de la familia.\n\nAbre aquí tu regalo (solo lo verás tú):\n${ENLACE}#s-${s.t}\n\n🤫 ¡No se lo digas a nadie!`;
 }
+function mensajeGrupo() { return `⛄ ¡Familia! El muñeco de nieve ya ha hecho El Sorteo del amigo invisible.\n\nEntrad aquí, tocad vuestro nombre y descubrid a quién os toca regalar:\n${ENLACE}#g-${sobres.map(x => x.t).join('-')}\n\n🤫 ¡Cada uno el suyo y sin cotillear!` }
 function render() {
   document.body.classList.toggle('d', !!sobres);
   if (!sobres) return;
+  $('waGroup').href = 'https://wa.me/?text=' + encodeURIComponent(mensajeGrupo());
   $('envs').innerHTML = sobres.map((s, k) => `<div class="env ${sent[k] ? 'sent' : ''}" data-k="${k}"><b>${esc(s.name)}</b><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(mensaje(s))}">Enviar</a></div>`).join('');
 }
 $('envs').addEventListener('click', ev => { const a = ev.target.closest('.wa'); if (!a) return; const c = a.closest('.env'); sent[c.dataset.k] = 1; save(); c.classList.add('sent') });
@@ -329,19 +334,20 @@ $('redoNo').onclick = () => { $('redoAsk').hidden = true };
 $('redoYes').onclick = () => { $('redoAsk').hidden = true; sobres = null; save(); render() };
 
 /* ---- pasar el móvil ---- */
-let pick = -1;
+let pick = -1, lista = null, grupo = false;
+const L = () => lista || sobres || [];
 function renderPass() {
-  const faltan = (sobres || []).filter((x, k) => !seen[k]).length;
-  $('left').textContent = !sobres ? '' : faltan ? `Quedan ${faltan} por sacar su papel` : '¡Ya lo tenéis todos! A comprar regalos 🎁'; $('names').innerHTML = (sobres || []).map((s, k) => `<button class="nb ${seen[k] ? 'seen' : ''}" data-k="${k}">${esc(s.name)}</button>`).join(''); $('ask').classList.remove('show') }
-$('goPass').onclick = () => { document.body.classList.add('pm'); renderPass(); scrollTo(0, 0) };
+  const faltan = L().filter((x, k) => !seen[k]).length;
+  $('left').textContent = grupo ? '' : !L().length ? '' : faltan ? `Quedan ${faltan} por sacar su papel` : '¡Ya lo tenéis todos! A comprar regalos 🎁'; $('names').innerHTML = L().map((s, k) => `<button class="nb ${seen[k] ? 'seen' : ''}" data-k="${k}">${esc(s.name)}</button>`).join(''); $('ask').classList.remove('show') }
+$('goPass').onclick = () => { lista = null; grupo = false; document.body.classList.add('pm'); renderPass(); scrollTo(0, 0) };
 $('passOut').onclick = () => { document.body.classList.remove('pm'); scrollTo(0, 0) };
 $('names').addEventListener('click', ev => {
   const b = ev.target.closest('.nb'); if (!b) return;
-  pick = +b.dataset.k; $('askTxt').textContent = `¿Eres ${sobres[pick].name}?`;
+  pick = +b.dataset.k; $('askTxt').textContent = `¿Eres ${L()[pick].name}?`;
   $('ask').classList.add('show'); $('ask').scrollIntoView({behavior: 'smooth', block: 'center'});
 });
 $('askNo').onclick = () => $('ask').classList.remove('show');
-$('askYes').onclick = () => { if (pick >= 0) { show(sobres[pick].t); $('back').textContent = 'Tapar y pasar el móvil' } };
+$('askYes').onclick = () => { if (pick >= 0) { show(L()[pick].t); $('back').textContent = grupo ? 'Volver a los nombres' : 'Tapar y pasar el móvil' } };
 
 /* ---- abrir el regalo ---- */
 let data = null;
@@ -384,7 +390,7 @@ function resultado() {
   $('result').classList.add('show');
 }
 function tombola() {
-  const sacados = document.body.classList.contains('pm') && sobres ? sobres.filter((x, k) => seen[k]).map(x => { try { return dec(x.t).r } catch { return '' } }) : [];
+  const sacados = document.body.classList.contains('pm') && !grupo ? L().filter((x, k) => seen[k]).map(x => { try { return dec(x.t).r } catch { return '' } }) : [];
   const otros = (Array.isArray(data.a) ? data.a : []).filter(n => n !== data.g && !sacados.includes(n));
   const pool = otros.length > 1 ? otros : [data.r, '…', '?'];
   const items = [];
@@ -433,10 +439,21 @@ $('giftBtn').onclick = () => {
 };
 $('back').onclick = () => {
   document.body.classList.remove('r'); $('result').classList.remove('show');
-  if (document.body.classList.contains('pm')) { if (pick >= 0) seen[pick] = 1; pick = -1; save(); $('back').textContent = 'Ir al inicio'; renderPass(); scrollTo(0, 0); return }
+  if (document.body.classList.contains('pm')) { if (pick >= 0 && !grupo) seen[pick] = 1; pick = -1; save(); $('back').textContent = 'Ir al inicio'; renderPass(); scrollTo(0, 0); return }
   try { history.replaceState(null, '', location.pathname) } catch {}
 };
-function route() { if (location.hash.startsWith('#s-')) show(location.hash.slice(3)) }
+function route() {
+  const h = location.hash;
+  if (h.startsWith('#s-')) return show(h.slice(3));
+  if (h.startsWith('#g-')) {
+    try { lista = h.slice(3).split('-').filter(Boolean).map(t => ({name: dec(t).g, t})) } catch { lista = null }
+    if (!lista || !lista.length) return;
+    grupo = true; document.body.classList.add('pm'); document.body.classList.remove('r');
+    $('passH').textContent = '¿Quién eres?'; $('passSub').textContent = 'Toca tu nombre y descubre a quién te toca. ¡Sin cotillear el de los demás!';
+    $('askSub').textContent = 'Palabrita de muñeco de nieve: no mires el de nadie más 🤞'; $('passOut').hidden = true;
+    renderPass(); scrollTo(0, 0);
+  }
+}
 addEventListener('hashchange', route);
 
 /* ---- nieve y confeti ---- */
