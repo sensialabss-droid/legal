@@ -33,7 +33,11 @@ h2{font-size:24px;margin:26px 0 10px}
 .wave{transform-origin:180px 150px;animation:wave 1.6s ease-in-out infinite}
 @keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
 .fam{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
-.f label{display:block;font-size:13px;font-weight:800;color:var(--gold);margin:0 0 2px 14px}
+.chip{position:relative;min-height:64px;border-radius:20px;border:0;cursor:pointer;font:700 22px Fredoka,sans-serif;color:#3a2a1a;background:var(--paper);box-shadow:0 5px 0 #b9a27f;padding:8px 36px 8px 14px;overflow-wrap:anywhere;transition:transform .15s}
+.chip::after{content:"✓";position:absolute;right:12px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;background:#1fa855;color:#fff;font:800 15px/24px Nunito,sans-serif}
+.chip[aria-pressed=false]{background:#ffffff12;color:var(--soft);box-shadow:none;text-decoration:line-through}
+.chip[aria-pressed=false]::after{content:"";background:#ffffff22}
+.chip:active{transform:scale(.96)}
 input{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#ffffff12;border:2px solid transparent;border-radius:999px;padding:11px 16px;min-height:48px}
 input::placeholder{color:#bcd3c799}
 input:focus,button:focus-visible,a:focus-visible{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #f2c14e55}
@@ -113,9 +117,7 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
  <div id="form">
   <h2>Participantes</h2>
   <div class="fam" id="fam"></div>
-  <p class="note">Si alguien no juega, deja su nombre en blanco.</p>
-  <label class="toggle"><input type="checkbox" id="kidsOn"> También juegan los sobrinos</label>
-  <div id="kids" hidden><div class="fam" id="kidsFam"></div></div>
+  <p class="note">Toca un nombre para quitarlo si este año no juega.</p>
 
   <h2>El regalo</h2>
   <div class="fam">
@@ -229,9 +231,10 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
-let st = store.get('sorteo-2', null) || {b: '30', d: '2026-12-24', kidsOn: false, names: {1: 'Daniel', 2: 'Mamá', 3: 'Agustín', 4: 'Ana M', 5: 'Astrid', 6: 'Óscar'}};
-let sobres = store.get('sorteo-sobres2', null), sent = store.get('sorteo-sent2', {}), seen = store.get('sorteo-seen2', {});
-const save = () => { store.set('sorteo-2', st); store.set('sorteo-sobres2', sobres); store.set('sorteo-sent2', sent); store.set('sorteo-seen2', seen) };
+let st = store.get('sorteo-3', null) || {b: '30', d: '2026-12-24', off: {}};
+const NOMBRES = {1: 'Daniel', 2: 'Mamá', 3: 'Agustín', 4: 'Ana M', 5: 'Astrid', 6: 'Óscar'};
+let sobres = store.get('sorteo-sobres3', null), sent = store.get('sorteo-sent3', {}), seen = store.get('sorteo-seen3', {});
+const save = () => { store.set('sorteo-3', st); store.set('sorteo-sobres3', sobres); store.set('sorteo-sent3', sent); store.set('sorteo-seen3', seen) };
 
 function enc(o) { const b = new TextEncoder().encode(JSON.stringify(o)); let h = ''; b.forEach((x, i) => { h += (x ^ KEY.charCodeAt(i % KEY.length)).toString(16).padStart(2, '0') }); return h }
 function dec(h) {
@@ -243,12 +246,9 @@ function dec(h) {
 const fecha = d => { if (!d) return ''; const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}) };
 
 /* ---- formulario ---- */
-const campo = ([id, lab]) => `<div class="f"><input id="n${id}" data-id="${id}" value="${esc(st.names[id])}" placeholder="Nombre" aria-label="Participante" autocomplete="off"></div>`;
-$('fam').innerHTML = ADULTOS.map(campo).join('');
-$('kidsFam').innerHTML = NINOS.map(campo).join('');
-document.querySelectorAll('[data-id]').forEach(el => el.addEventListener('input', () => { st.names[el.dataset.id] = el.value; save() }));
-$('kidsOn').checked = !!st.kidsOn; $('kids').hidden = !st.kidsOn;
-$('kidsOn').onchange = () => { st.kidsOn = $('kidsOn').checked; $('kids').hidden = !st.kidsOn; save() };
+function renderFam() { $('fam').innerHTML = ADULTOS.map(([id]) => `<button class="chip" data-id="${id}" aria-pressed="${st.off[id] ? 'false' : 'true'}">${esc(NOMBRES[id])}</button>`).join('') }
+$('fam').addEventListener('click', ev => { const c = ev.target.closest('.chip'); if (!c) return; const id = c.dataset.id; st.off[id] = !st.off[id]; save(); renderFam() });
+renderFam();
 ['b', 'd'].forEach(k => { $(k).value = st[k] ?? ''; $(k).addEventListener('input', () => { st[k] = $(k).value; save() }) });
 
 /* ---- sorteo ---- */
@@ -270,9 +270,8 @@ function sortear(list) {
 }
 function hacer() {
   $('err').textContent = '';
-  const ids = ADULTOS.map(x => x[0]).concat(st.kidsOn ? NINOS.map(x => x[0]) : []);
-  const list = ids.map(id => ({id, name: String(st.names[id] || '').trim()})).filter(p => p.name);
-  if (list.length < 3) return $('err').textContent = 'Hacen falta al menos 3 nombres.';
+  const list = ADULTOS.map(x => x[0]).filter(id => !st.off[id]).map(id => ({id, name: NOMBRES[id]}));
+  if (list.length < 3) return $('err').textContent = 'Hacen falta al menos 3 participantes.';
   const low = list.map(p => p.name.toLowerCase());
   if (new Set(low).size !== low.length) return $('err').textContent = 'Hay dos nombres iguales: ponles algo distinto.';
   const res = sortear(list);
