@@ -60,6 +60,21 @@ h2{font-size:24px;margin:26px 0 10px}
 .wishes{display:flex;flex-direction:column;gap:10px}
 .w{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center}
 .w b{font:700 18px Fredoka,sans-serif;color:var(--gold);overflow-wrap:anywhere}
+.vote{margin-top:14px;padding:14px 16px;border-radius:18px;background:#eaf4ff;text-align:left}
+.vote h3{margin:0 0 8px;font:700 18px Fredoka,sans-serif;color:#0b4f8a}
+.vbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vb{position:relative;overflow:hidden;min-height:58px;border-radius:16px;border:2px solid #0b4f8a33;background:#fff;cursor:pointer;font:700 22px Fredoka,sans-serif;color:#0b4f8a}
+.vb i{position:absolute;left:0;bottom:0;height:6px;background:#0b4f8a;transition:width .5s}
+.vb small{display:block;font:800 12px Nunito,sans-serif;color:#5a6b7c}
+.vb.mine{border-color:#0b4f8a;background:#d6e9ff}
+.vote p{margin:8px 0 0;font-size:14px;font-weight:700;color:#33475b}
+#peng{position:fixed;right:6px;bottom:-4px;z-index:7;width:96px;transform:translateY(110%);transition:transform .6s cubic-bezier(.3,1.5,.5,1);cursor:pointer;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}
+#peng.out{transform:translateY(18%)}#peng.jump{animation:pjump .5s ease}
+@keyframes pjump{40%{transform:translateY(-20%) rotate(-8deg)}70%{transform:translateY(12%) rotate(5deg)}}
+#peng svg{width:100%;overflow:visible;filter:drop-shadow(0 6px 10px #0007)}
+#pengWing{transform-origin:70px 78px;animation:pwave 1s ease-in-out infinite}@keyframes pwave{50%{transform:rotate(-28deg)}}
+#pengSay{position:fixed;right:96px;bottom:70px;z-index:8;max-width:min(230px,62vw);background:#fff;color:#1d2a33;font:700 15px/1.25 Nunito,sans-serif;padding:9px 12px;border-radius:16px;box-shadow:0 8px 18px #0006;pointer-events:none;opacity:0;transform:scale(.6);transform-origin:100% 100%;transition:opacity .25s,transform .3s cubic-bezier(.2,1.6,.4,1)}
+#pengSay.on{opacity:1;transform:scale(1)}
 .mywish{margin-top:14px;padding:14px 16px;border-radius:18px;background:#fff3d6;text-align:left}
 .mywish h3{margin:0 0 8px;font:700 18px Fredoka,sans-serif;color:#1b5a44}
 .mywish textarea{width:100%;min-height:70px;font:inherit;font-size:16px;border-radius:14px;border:2px solid #e0a92e;padding:10px;resize:vertical;color:#1d2a33;background:#fff}
@@ -138,7 +153,25 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
 </style>
 </head>
 <body>
-<div class="bgfill" aria-hidden="true"></div><div class="bg" aria-hidden="true"></div><button id="sm" aria-label="Hablar con el muñeco de nieve"></button><div id="smSay" role="status"></div><canvas id="snow"></canvas><canvas id="confetti"></canvas>
+<div class="bgfill" aria-hidden="true"></div>
+<button id="peng" aria-label="Pingüino gracioso"><svg viewBox="0 0 120 150" aria-hidden="true">
+ <ellipse cx="60" cy="146" rx="34" ry="5" fill="#0004"/>
+ <path d="M38 140 l-12 6 h22z M82 140 l12 6 h-22z" fill="#f08a24"/>
+ <ellipse cx="60" cy="96" rx="40" ry="48" fill="#1d2a3f"/>
+ <ellipse cx="60" cy="104" rx="27" ry="38" fill="#fdfbf5"/>
+ <path d="M24 84 q-16 22 -6 42 q10 -6 12 -22z" fill="#1d2a3f"/>
+ <g id="pengWing"><path d="M96 84 q20 -14 22 -36 q-14 4 -24 22z" fill="#1d2a3f"/></g>
+ <circle cx="60" cy="52" r="30" fill="#1d2a3f"/>
+ <ellipse cx="60" cy="58" rx="20" ry="17" fill="#fdfbf5"/>
+ <circle cx="51" cy="52" r="4.2" fill="#1d2a33"/><circle cx="69" cy="52" r="4.2" fill="#1d2a33"/>
+ <circle cx="49.8" cy="50.6" r="1.4" fill="#fff"/><circle cx="67.8" cy="50.6" r="1.4" fill="#fff"/>
+ <circle cx="45" cy="62" r="4" fill="#ff8fa3" opacity=".6"/><circle cx="75" cy="62" r="4" fill="#ff8fa3" opacity=".6"/>
+ <path d="M52 60 q8 8 16 0 q-8 -4 -16 0z" fill="#f08a24"/>
+ <path d="M30 36 q28 -40 62 -8 q-30 -6 -62 8z" fill="#d7263d"/>
+ <rect x="28" y="30" width="64" height="11" rx="5.5" fill="#fff"/>
+ <circle cx="94" cy="22" r="8" fill="#fff"/>
+ <path d="M38 78 q22 10 44 0 l2 9 q-24 10 -48 0z" fill="#2a8c5a"/>
+</svg></button><div id="pengSay" role="status"></div><div class="bg" aria-hidden="true"></div><button id="sm" aria-label="Hablar con el muñeco de nieve"></button><div id="smSay" role="status"></div><canvas id="snow"></canvas><canvas id="confetti"></canvas>
 <main>
 
 <section id="home">
@@ -208,6 +241,7 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
   <div class="who" id="who"></div>
   <p class="facts" id="facts"></p>
   <div class="wishcard" id="wishcard" hidden><h3 id="wishTitle"></h3><ul id="wishList"></ul><p class="small" id="wishWait" hidden style="color:#7a6550;margin:4px 0 0">Todavía no lo ha escrito. Vuelve a entrar más adelante y te aparecerá aquí.</p></div>
+  <div class="vote" id="votebox" hidden><h3>💶 ¿Cuánto gastamos?</h3><div class="vbtns" id="vbtns"></div><p id="voteTxt"></p></div>
   <div class="mywish" id="mywish" hidden><h3>🎁 ¿Y a ti qué te gustaría?</h3><textarea id="myWishTxt" maxlength="300" placeholder="Un libro, una bufanda, unos calcetines con renos…"></textarea><button class="btn" id="myWishSave">Guardar</button><p id="myWishOk" hidden>¡Apuntado! Se lo chivo solo a quien te regala 🤫</p></div>
   <p class="shh">Shhh… ni una palabra.</p>
  </div>
@@ -348,7 +382,7 @@ $('redoNo').onclick = () => { $('redoAsk').hidden = true };
 $('redoYes').onclick = () => { $('redoAsk').hidden = true; sobres = null; save(); render() };
 
 /* ---- pasar el móvil ---- */
-let pick = -1, lista = null, grupo = false, sala = false, miDeseo = '', sid = '', abiertos = new Set(), sondeo = 0;
+let voto = null, pick = -1, lista = null, grupo = false, sala = false, miDeseo = '', sid = '', abiertos = new Set(), sondeo = 0;
 const LIBRETA = 'https://el-sorteo.sensialabs.workers.dev';
 let llave = store.get('sorteo-llave', '');
 if (!/^[a-z0-9]{16}$/.test(llave)) { llave = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store.set('sorteo-llave', llave) }
@@ -384,6 +418,7 @@ $('askYes').onclick = async () => {
     if (!j.ok) { abiertos.add(pick); renderPass(); habla('¡Llegas tarde! Ese nombre ya lo ha cogido alguien. 🙈'); return }
     const m = store.get('sorteo-mios', {}); m[sid] = [...new Set([...(m[sid] || []), pick])]; store.set('sorteo-mios', m);
     miDeseo = j.miDeseo || '';
+    voto = {opciones: j.opciones || [], votos: j.votos, mio: j.miVoto || 0, n: (j.nombres || []).length};
     showData({g: j.yo, r: j.r, i: j.deseo, b: j.precio, d: j.fecha, a: j.nombres}); $('back').textContent = 'Volver a los nombres';
     return;
   }
@@ -434,14 +469,33 @@ function resultado() {
   $('who').textContent = data.r;
   let cuenta = '';
   if (data.d) { const dias = Math.ceil((new Date(data.d + 'T12:00') - new Date()) / 864e5); if (dias > 1) cuenta = `<br><span class="count">Faltan ${dias} días</span>`; else if (dias === 1) cuenta = '<br><span class="count">¡Es mañana!</span>'; else if (dias === 0) cuenta = '<br><span class="count">¡Es hoy!</span>' }
-  $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : '', data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>') + cuenta;
+  $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : (sala ? '<b>Precio:</b> lo votamos aquí abajo 👇' : ''), data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>') + cuenta;
   const w = String(data.i || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
   $('wishcard').hidden = !w.length && !sala; $('wishWait').hidden = !!w.length;
   $('mywish').hidden = !sala; $('myWishTxt').value = miDeseo; $('myWishOk').hidden = true;
+  pintaVoto();
   $('wishTitle').textContent = `🎁 A ${data.r} le gustaría:`;
   $('wishList').innerHTML = w.map(x => `<li>${esc(x)}</li>`).join('');
   $('result').classList.add('show');
 }
+function pintaVoto() {
+  const caja = $('votebox');
+  if (!sala || !voto || !voto.opciones.length) { caja.hidden = true; return }
+  caja.hidden = false;
+  const c = (voto.votos && voto.votos.cuenta) || {}, total = (voto.votos && voto.votos.total) || 0, gana = voto.votos && voto.votos.gana;
+  $('vbtns').innerHTML = voto.opciones.map(o => `<button class="vb ${voto.mio === o ? 'mine' : ''}" data-v="${o}">${o} €<small>${c[o] || 0} ${c[o] === 1 ? 'voto' : 'votos'}${voto.mio === o ? ' · ✓ el tuyo' : ''}</small><i style="width:${total ? (c[o] || 0) / total * 100 : 0}%"></i></button>`).join('');
+  const empate = voto.opciones.length > 1 && voto.opciones.every(o => (c[o] || 0) === (c[voto.opciones[0]] || 0));
+  $('voteTxt').textContent = !total ? 'Aún no ha votado nadie. ¡Estrena tú la urna! (Si hay empate, 50 €, como el año pasado)'
+    : `Han votado ${total} de ${voto.n}. ${empate ? `Empate: de momento ${gana} €, como el año pasado.` : `Va ganando: ${gana} €.`}`;
+}
+$('vbtns').addEventListener('click', async ev => {
+  const b = ev.target.closest('.vb'); if (!b || pick < 0) return;
+  const v = +b.dataset.v;
+  try {
+    const r = await fetch(`${LIBRETA}/votar?s=${sid}&k=${pick}&l=${llave}&v=${v}`, {method: 'POST'}); const j = await r.json();
+    if (j.ok) { voto.mio = v; voto.votos = j.votos; pintaVoto(); nota(660, 0, .1, 'triangle', .1); nota(990, .08, .14, 'triangle', .1); pingDice(v === 50 ? '¡50! Así me gusta, a lo grande 🤑' : '40 € y unas croquetas, ¡trato hecho! 😋') }
+  } catch { habla('Uy, no me llega internet. Vota otra vez 📶') }
+});
 $('myWishSave').onclick = async () => {
   const txt = $('myWishTxt').value.trim(), k = pick >= 0 ? pick : (mios()[0] ?? -1);
   if (k < 0) return;
@@ -504,7 +558,8 @@ $('back').onclick = () => {
   try { history.replaceState(null, '', location.pathname) } catch {}
 };
 function route() {
-  const h = location.hash;
+  if (!location.hash || location.hash === '#') { try { history.replaceState(null, '', location.pathname + location.search + '#familia') } catch {} }
+  const h = location.hash || '#familia';
   if (h.startsWith('#s-')) return show(h.slice(3));
   if (h === '#familia' || h.startsWith('#prueba-')) {
     sid = h === '#familia' ? 'familia-2026' : h.slice(1); sala = true; grupo = true;
@@ -652,8 +707,32 @@ function cielo(now) {
   }
 }
 
+/* ---- el pingüino que se cuela ---- */
+const peng = $('peng'), pengSay = $('pengSay');
+const FRASES_PING = ['¡Cuac! Digo… ¡hola! Soy el pingüino del sorteo 🐧', 'Yo voto 50 €. Ah, que yo no voto…', '¿Alguien ha visto mi bufanda? Creo que la lleva el muñeco.', 'Psst… el muñeco hace trampas al parchís.', 'Me he colado en el sorteo. No se lo digáis al muñeco 🤫', 'Si te toca alguien difícil… ¡calcetines! Nunca fallan.', 'Llevo aquí desde la Nochevieja pasada. Hace un frío…', 'Un pingüino no puede tirar bolas de nieve: tengo aletas 😤', '¿Turrón duro o blando? Es la pregunta del año.'];
+let pengT = 0, pengFuera = false, pengUlt = -1;
+function pingDice(t) {
+  pengSay.textContent = t; pengSay.classList.add('on'); asoma(true);
+  clearTimeout(pengT); pengT = setTimeout(() => { pengSay.classList.remove('on'); setTimeout(() => asoma(false), 1500) }, 3400);
+}
+function asoma(si) { pengFuera = si; peng.classList.toggle('out', si) }
+peng.onclick = () => {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch { ac = null }
+  let i; do { i = Math.floor(Math.random() * FRASES_PING.length) } while (i === pengUlt); pengUlt = i;
+  peng.classList.remove('jump'); void peng.offsetWidth; peng.classList.add('jump');
+  nota(520, 0, .07, 'square', .05); nota(390, .07, .1, 'square', .05);
+  vibra(20); pingDice(FRASES_PING[i]);
+};
+if (!reduce) {
+  const visita = () => {
+    if (!pengFuera && !pengSay.classList.contains('on')) { asoma(true); setTimeout(() => { if (!pengSay.classList.contains('on')) asoma(false) }, 3500) }
+    setTimeout(visita, 11000 + Math.random() * 9000);
+  };
+  setTimeout(visita, 4000);
+}
+
 /* ---- bolas de nieve: toca el paisaje y el muñeco te lanza una ---- */
-const NO_BOLA = 'button,a,input,label,textarea,.glass,.result,.slotbox,.names,.ask,.giftwrap,.bubble,#sm';
+const NO_BOLA = '#peng,button,a,input,label,textarea,.glass,.result,.slotbox,.names,.ask,.giftwrap,.bubble,#sm';
 let bolas = 0;
 document.addEventListener('pointerdown', ev => {
   if (reduce || ev.target.closest(NO_BOLA)) return;
