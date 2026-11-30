@@ -38,6 +38,13 @@ h2{font-size:24px;margin:26px 0 10px}
 .chip[aria-pressed=false]{background:#ffffff12;color:var(--soft);box-shadow:none;text-decoration:line-through}
 .chip[aria-pressed=false]::after{content:"";background:#ffffff22}
 .chip:active{transform:scale(.96)}
+.wishes{display:flex;flex-direction:column;gap:10px}
+.w{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center}
+.w b{font:700 18px Fredoka,sans-serif;color:var(--gold);overflow-wrap:anywhere}
+.wishcard{margin-top:14px;padding:14px 16px;border-radius:18px;background:#fff;border:2px dashed #e0a92e;text-align:left}
+.wishcard h3{margin:0 0 6px;font:700 18px Fredoka,sans-serif;color:#a51b2e}
+.wishcard ul{margin:0;padding-left:20px}.wishcard li{margin:3px 0}
+.left{margin-top:14px;font-weight:800;color:var(--gold);text-align:center}
 input{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#ffffff12;border:2px solid transparent;border-radius:999px;padding:11px 16px;min-height:48px}
 input::placeholder{color:#bcd3c799}
 input:focus,button:focus-visible,a:focus-visible{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px #f2c14e55}
@@ -119,6 +126,10 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
   <div class="fam" id="fam"></div>
   <p class="note">Toca un nombre para quitarlo si este año no juega.</p>
 
+  <h2>¿Qué le gustaría a cada uno?</h2>
+  <div class="wishes" id="wishes"></div>
+  <p class="note">Sepáralo con comas. Solo lo verá quien le tenga que regalar.</p>
+
   <h2>El regalo</h2>
   <div class="fam">
    <div class="f"><label for="b">Precio máximo (€)</label><input id="b" type="number" min="0" inputmode="numeric" placeholder="30"></div>
@@ -147,6 +158,7 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
  <div class="top"><h1 style="font-size:clamp(36px,10vw,52px)">¡A pasar el móvil!</h1>
  <p class="sub">Que cada uno toque su nombre. Los demás, a mirar al techo.</p></div>
  <div class="names" id="names"></div>
+ <p class="left" id="left"></p>
  <div class="ask" id="ask"><p id="askTxt"></p><p class="small">Que no mire nadie más.</p>
   <div class="row" style="justify-content:center;margin-top:10px"><button class="btn" id="askYes" style="background:var(--red)">Sí, soy yo</button><button class="btn" id="askNo">No</button></div></div>
  <div class="row" style="justify-content:center;margin-top:30px"><button class="link" id="passOut">Volver</button></div>
@@ -166,7 +178,8 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
   <div>Te ha tocado regalar a</div>
   <div class="who" id="who"></div>
   <p class="facts" id="facts"></p>
-  <p class="shh">Shhh… ni una palabra. Lo que le gustaría, míralo en el grupo de la familia.</p>
+  <div class="wishcard" id="wishcard" hidden><h3 id="wishTitle"></h3><ul id="wishList"></ul></div>
+  <p class="shh">Shhh… ni una palabra.</p>
  </div>
  <button class="link" id="back">Ir al inicio</button>
 </section>
@@ -247,8 +260,12 @@ const fecha = d => { if (!d) return ''; const x = new Date(d + 'T12:00'); return
 
 /* ---- formulario ---- */
 function renderFam() { $('fam').innerHTML = ADULTOS.map(([id]) => `<button class="chip" data-id="${id}" aria-pressed="${st.off[id] ? 'false' : 'true'}">${esc(NOMBRES[id])}</button>`).join('') }
-$('fam').addEventListener('click', ev => { const c = ev.target.closest('.chip'); if (!c) return; const id = c.dataset.id; st.off[id] = !st.off[id]; save(); renderFam() });
-renderFam();
+$('fam').addEventListener('click', ev => { const c = ev.target.closest('.chip'); if (!c) return; const id = c.dataset.id; st.off[id] = !st.off[id]; save(); renderFam(); renderWishes() });
+function renderWishes() {
+  $('wishes').innerHTML = ADULTOS.filter(([id]) => !st.off[id]).map(([id]) => `<div class="w"><b>${esc(NOMBRES[id])}</b><input data-w="${id}" value="${esc((st.w || {})[id])}" placeholder="Un libro, colonia…" aria-label="Qué le gustaría a ${esc(NOMBRES[id])}"></div>`).join('');
+}
+$('wishes').addEventListener('input', ev => { const id = ev.target.dataset.w; if (!id) return; st.w = st.w || {}; st.w[id] = ev.target.value; save() });
+renderFam(); renderWishes();
 ['b', 'd'].forEach(k => { $(k).value = st[k] ?? ''; $(k).addEventListener('input', () => { st[k] = $(k).value; save() }) });
 
 /* ---- sorteo ---- */
@@ -276,7 +293,7 @@ function hacer() {
   if (new Set(low).size !== low.length) return $('err').textContent = 'Hay dos nombres iguales: ponles algo distinto.';
   const res = sortear(list);
   if (!res) return $('err').textContent = 'Así no sale ningún reparto posible. Añade a alguien más.';
-  sobres = list.map((p, k) => ({name: p.name, t: enc({g: p.name, r: list[res[k]].name, b: st.b, d: st.d, a: list.map(x => x.name)})}));
+  sobres = list.map((p, k) => ({name: p.name, t: enc({g: p.name, r: list[res[k]].name, i: ((st.w || {})[list[res[k]].id] || '').trim(), b: st.b, d: st.d, a: list.map(x => x.name)})}));
   sent = {}; seen = {}; save();
   const btn = $('draw'); btn.disabled = true; let t = 0;
   const iv = setInterval(() => {
@@ -285,7 +302,7 @@ function hacer() {
   }, reduce ? 1 : 85);
 }
 function mensaje(s) {
-  return `⛄ ¡Hola, ${s.name}! El muñeco de nieve ya ha hecho El Sorteo del amigo invisible de la familia.\n\nAbre aquí tu regalo (solo lo verás tú):\n${ENLACE}#s-${s.t}\n\n🎁 Y escribe en el grupo de la familia qué te gustaría que te regalen.`;
+  return `⛄ ¡Hola, ${s.name}! El muñeco de nieve ya ha hecho El Sorteo del amigo invisible de la familia.\n\nAbre aquí tu regalo (solo lo verás tú):\n${ENLACE}#s-${s.t}\n\n🤫 ¡No se lo digas a nadie!`;
 }
 function render() {
   document.body.classList.toggle('d', !!sobres);
@@ -300,7 +317,9 @@ $('redoYes').onclick = () => { $('redoAsk').hidden = true; sobres = null; save()
 
 /* ---- pasar el móvil ---- */
 let pick = -1;
-function renderPass() { $('names').innerHTML = (sobres || []).map((s, k) => `<button class="nb ${seen[k] ? 'seen' : ''}" data-k="${k}">${esc(s.name)}</button>`).join(''); $('ask').classList.remove('show') }
+function renderPass() {
+  const faltan = (sobres || []).filter((x, k) => !seen[k]).length;
+  $('left').textContent = !sobres ? '' : faltan ? `Quedan ${faltan} por sacar su papel` : '¡Ya lo tenéis todos! A comprar regalos 🎁'; $('names').innerHTML = (sobres || []).map((s, k) => `<button class="nb ${seen[k] ? 'seen' : ''}" data-k="${k}">${esc(s.name)}</button>`).join(''); $('ask').classList.remove('show') }
 $('goPass').onclick = () => { document.body.classList.add('pm'); renderPass(); scrollTo(0, 0) };
 $('passOut').onclick = () => { document.body.classList.remove('pm'); scrollTo(0, 0) };
 $('names').addEventListener('click', ev => {
@@ -345,10 +364,15 @@ function resultado() {
   let cuenta = '';
   if (data.d) { const dias = Math.ceil((new Date(data.d + 'T12:00') - new Date()) / 864e5); if (dias > 1) cuenta = `<br><span class="count">Faltan ${dias} días</span>`; else if (dias === 1) cuenta = '<br><span class="count">¡Es mañana!</span>'; else if (dias === 0) cuenta = '<br><span class="count">¡Es hoy!</span>' }
   $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : '', data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>') + cuenta;
+  const w = String(data.i || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+  $('wishcard').hidden = !w.length;
+  $('wishTitle').textContent = `🎁 A ${data.r} le gustaría:`;
+  $('wishList').innerHTML = w.map(x => `<li>${esc(x)}</li>`).join('');
   $('result').classList.add('show');
 }
 function tombola() {
-  const otros = (Array.isArray(data.a) ? data.a : []).filter(n => n !== data.g);
+  const sacados = document.body.classList.contains('pm') && sobres ? sobres.filter((x, k) => seen[k]).map(x => { try { return dec(x.t).r } catch { return '' } }) : [];
+  const otros = (Array.isArray(data.a) ? data.a : []).filter(n => n !== data.g && !sacados.includes(n));
   const pool = otros.length > 1 ? otros : [data.r, '…', '?'];
   const items = [];
   for (let i = 0; i < 34; i++) { let n; do { n = azar(pool) } while (pool.length > 1 && n === items[items.length - 1]); items.push(n) }
