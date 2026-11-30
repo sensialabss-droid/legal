@@ -69,7 +69,9 @@ h2{font-size:24px;margin:26px 0 10px}
 .vb.mine{border-color:#0b4f8a;background:#d6e9ff}
 .vote p{margin:8px 0 0;font-size:14px;font-weight:700;color:#33475b}
 #peng{position:fixed;right:6px;bottom:-4px;z-index:7;width:96px;transform:translateY(110%);transition:transform .6s cubic-bezier(.3,1.5,.5,1);cursor:pointer;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}
-#peng.out{transform:translateY(18%)}#peng.jump{animation:pjump .5s ease}
+#peng.out{transform:translateY(18%)}
+#peng.entra{animation:pentra 1.6s cubic-bezier(.25,1.2,.4,1) forwards}
+@keyframes pentra{0%{transform:translate(160%,18%) rotate(-75deg)}55%{transform:translate(-18%,18%) rotate(-75deg)}70%{transform:translate(-6%,4%) rotate(8deg)}82%{transform:translate(0,22%) rotate(-4deg)}100%{transform:translate(0,18%) rotate(0)}}#peng.jump{animation:pjump .5s ease}
 @keyframes pjump{40%{transform:translateY(-20%) rotate(-8deg)}70%{transform:translateY(12%) rotate(5deg)}}
 #peng svg{width:100%;overflow:visible;filter:drop-shadow(0 6px 10px #0007)}
 #pengWing{transform-origin:70px 78px;animation:pwave 1s ease-in-out infinite}@keyframes pwave{50%{transform:rotate(-28deg)}}
@@ -711,9 +713,9 @@ function cielo(now) {
 const peng = $('peng'), pengSay = $('pengSay');
 const FRASES_PING = ['¡Cuac! Digo… ¡hola! Soy el pingüino del sorteo 🐧', 'Yo voto 50 €. Ah, que yo no voto…', '¿Alguien ha visto mi bufanda? Creo que la lleva el muñeco.', 'Psst… el muñeco hace trampas al parchís.', 'Me he colado en el sorteo. No se lo digáis al muñeco 🤫', 'Si te toca alguien difícil… ¡calcetines! Nunca fallan.', 'Llevo aquí desde la Nochevieja pasada. Hace un frío…', 'Un pingüino no puede tirar bolas de nieve: tengo aletas 😤', '¿Turrón duro o blando? Es la pregunta del año.'];
 let pengT = 0, pengFuera = false, pengUlt = -1;
-function pingDice(t) {
+function pingDice(t, ms = 3800) {
   pengSay.textContent = t; pengSay.classList.add('on'); asoma(true);
-  clearTimeout(pengT); pengT = setTimeout(() => { pengSay.classList.remove('on'); setTimeout(() => asoma(false), 1500) }, 3400);
+  clearTimeout(pengT); pengT = setTimeout(() => { pengSay.classList.remove('on'); setTimeout(() => asoma(false), 1500) }, ms);
 }
 function asoma(si) { pengFuera = si; peng.classList.toggle('out', si) }
 peng.onclick = () => {
@@ -728,7 +730,12 @@ if (!reduce) {
     if (!pengFuera && !pengSay.classList.contains('on')) { asoma(true); setTimeout(() => { if (!pengSay.classList.contains('on')) asoma(false) }, 3500) }
     setTimeout(visita, 11000 + Math.random() * 9000);
   };
-  setTimeout(visita, 4000);
+  setTimeout(() => {
+    peng.classList.add('entra'); pengFuera = true;
+    setTimeout(() => { try { nota(700, 0, .08, 'square', .04); nota(500, .09, .1, 'square', .04) } catch {} }, 900);
+    setTimeout(() => { peng.classList.remove('entra'); peng.classList.add('out'); pingDice(azar(['¡Cuac! Perdón, venía patinando… Soy Pingu-Noel, el ayudante del muñeco 🐧', '¡Frenoooo! Uf. Hola, soy el pingüino del sorteo. Tócame si quieres reírte 🐧', '¡Llego tarde! ¿Ya ha empezado el sorteo? Soy el pingüino, vengo a cotillear 🐧']), 6000) }, 1650);
+    setTimeout(visita, 16000);
+  }, 1800);
 }
 
 /* ---- bolas de nieve: toca el paisaje y el muñeco te lanza una ---- */
