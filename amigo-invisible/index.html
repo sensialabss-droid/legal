@@ -60,6 +60,11 @@ h2{font-size:24px;margin:26px 0 10px}
 .wishes{display:flex;flex-direction:column;gap:10px}
 .w{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center}
 .w b{font:700 18px Fredoka,sans-serif;color:var(--gold);overflow-wrap:anywhere}
+.mywish{margin-top:14px;padding:14px 16px;border-radius:18px;background:#fff3d6;text-align:left}
+.mywish h3{margin:0 0 8px;font:700 18px Fredoka,sans-serif;color:#1b5a44}
+.mywish textarea{width:100%;min-height:70px;font:inherit;font-size:16px;border-radius:14px;border:2px solid #e0a92e;padding:10px;resize:vertical;color:#1d2a33;background:#fff}
+.mywish .btn{margin-top:8px;background:#1b5a44;color:#fff;min-height:46px}
+.mywish p{margin:6px 0 0;font-weight:800;color:#1b7a46;font-size:14px}
 .wishcard{margin-top:14px;padding:14px 16px;border-radius:18px;background:#fff;border:2px dashed #e0a92e;text-align:left}
 .wishcard h3{margin:0 0 6px;font:700 18px Fredoka,sans-serif;color:#a51b2e}
 .wishcard ul{margin:0;padding-left:20px}.wishcard li{margin:3px 0}
@@ -202,7 +207,8 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
   <div>Te ha tocado regalar a</div>
   <div class="who" id="who"></div>
   <p class="facts" id="facts"></p>
-  <div class="wishcard" id="wishcard" hidden><h3 id="wishTitle"></h3><ul id="wishList"></ul></div>
+  <div class="wishcard" id="wishcard" hidden><h3 id="wishTitle"></h3><ul id="wishList"></ul><p class="small" id="wishWait" hidden style="color:#7a6550;margin:4px 0 0">Todavía no lo ha escrito. Vuelve a entrar más adelante y te aparecerá aquí.</p></div>
+  <div class="mywish" id="mywish" hidden><h3>🎁 ¿Y a ti qué te gustaría?</h3><textarea id="myWishTxt" maxlength="300" placeholder="Un libro, una bufanda, unos calcetines con renos…"></textarea><button class="btn" id="myWishSave">Guardar</button><p id="myWishOk" hidden>¡Apuntado! Se lo chivo solo a quien te regala 🤫</p></div>
   <p class="shh">Shhh… ni una palabra.</p>
  </div>
  <button class="link" id="back">Ir al inicio</button>
@@ -342,7 +348,7 @@ $('redoNo').onclick = () => { $('redoAsk').hidden = true };
 $('redoYes').onclick = () => { $('redoAsk').hidden = true; sobres = null; save(); render() };
 
 /* ---- pasar el móvil ---- */
-let pick = -1, lista = null, grupo = false, sid = '', abiertos = new Set(), sondeo = 0;
+let pick = -1, lista = null, grupo = false, sala = false, miDeseo = '', sid = '', abiertos = new Set(), sondeo = 0;
 const LIBRETA = 'https://el-sorteo.sensialabs.workers.dev';
 let llave = store.get('sorteo-llave', '');
 if (!/^[a-z0-9]{16}$/.test(llave)) { llave = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store.set('sorteo-llave', llave) }
@@ -369,6 +375,18 @@ $('names').addEventListener('click', ev => {
 $('askNo').onclick = () => $('ask').classList.remove('show');
 $('askYes').onclick = async () => {
   if (pick < 0) return;
+  if (sala) {
+    $('askYes').disabled = true;
+    let j = null;
+    try { const r = await fetch(`${LIBRETA}/entrar?s=${sid}&k=${pick}&l=${llave}`, {method: 'POST'}); j = await r.json() } catch {}
+    $('askYes').disabled = false;
+    if (!j) { habla('Uy, no me llega internet. Prueba otra vez en un momento 📶'); return }
+    if (!j.ok) { abiertos.add(pick); renderPass(); habla('¡Llegas tarde! Ese nombre ya lo ha cogido alguien. 🙈'); return }
+    const m = store.get('sorteo-mios', {}); m[sid] = [...new Set([...(m[sid] || []), pick])]; store.set('sorteo-mios', m);
+    miDeseo = j.miDeseo || '';
+    showData({g: j.yo, r: j.r, i: j.deseo, b: j.precio, d: j.fecha, a: j.nombres}); $('back').textContent = 'Volver a los nombres';
+    return;
+  }
   if (grupo && sid) {
     $('askYes').disabled = true;
     const ok = await abrirEnLibreta(pick);
@@ -403,7 +421,11 @@ const campanas = () => [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => no
 const vibra = pat => { try { navigator.vibrate && navigator.vibrate(pat) } catch {} };
 
 function show(tok) {
-  try { data = dec(tok) } catch { return false }
+  let o; try { o = dec(tok) } catch { return false }
+  return showData(o);
+}
+function showData(o) {
+  data = o;
   document.body.classList.add('r');
   $('giftBtn').classList.remove('open'); $('result').classList.remove('show'); $('slotbox').classList.remove('show'); $('slot').classList.remove('win'); $('tap').hidden = false;
   $('hi').textContent = `¡Hola, ${data.g}!`; decir(azar(FRASES_ANTES)); scrollTo(0, 0); return true;
@@ -414,11 +436,20 @@ function resultado() {
   if (data.d) { const dias = Math.ceil((new Date(data.d + 'T12:00') - new Date()) / 864e5); if (dias > 1) cuenta = `<br><span class="count">Faltan ${dias} días</span>`; else if (dias === 1) cuenta = '<br><span class="count">¡Es mañana!</span>'; else if (dias === 0) cuenta = '<br><span class="count">¡Es hoy!</span>' }
   $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : '', data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>') + cuenta;
   const w = String(data.i || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
-  $('wishcard').hidden = !w.length;
+  $('wishcard').hidden = !w.length && !sala; $('wishWait').hidden = !!w.length;
+  $('mywish').hidden = !sala; $('myWishTxt').value = miDeseo; $('myWishOk').hidden = true;
   $('wishTitle').textContent = `🎁 A ${data.r} le gustaría:`;
   $('wishList').innerHTML = w.map(x => `<li>${esc(x)}</li>`).join('');
   $('result').classList.add('show');
 }
+$('myWishSave').onclick = async () => {
+  const txt = $('myWishTxt').value.trim(), k = pick >= 0 ? pick : (mios()[0] ?? -1);
+  if (k < 0) return;
+  $('myWishSave').disabled = true;
+  try { const r = await fetch(`${LIBRETA}/deseo?s=${sid}&k=${k}&l=${llave}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({txt})}); const j = await r.json(); if (j.ok) { miDeseo = txt; $('myWishOk').hidden = false; habla('¡Apuntado! Me lo guardo bajo el gorro 🎩') } }
+  catch { habla('Uy, no me llega internet. Dale otra vez a Guardar 📶') }
+  $('myWishSave').disabled = false;
+};
 function tombola() {
   const sacados = document.body.classList.contains('pm') && !grupo ? L().filter((x, k) => seen[k]).map(x => { try { return dec(x.t).r } catch { return '' } }) : [];
   const otros = (Array.isArray(data.a) ? data.a : []).filter(n => n !== data.g && !sacados.includes(n));
@@ -475,6 +506,18 @@ $('back').onclick = () => {
 function route() {
   const h = location.hash;
   if (h.startsWith('#s-')) return show(h.slice(3));
+  if (h === '#familia' || h.startsWith('#prueba-')) {
+    sid = h === '#familia' ? 'familia-2026' : h.slice(1); sala = true; grupo = true;
+    document.body.classList.add('pm'); document.body.classList.remove('r');
+    $('passH').textContent = '¿Quién eres?'; $('passSub').textContent = 'Toca tu nombre: el muñeco hace el sorteo y te dice a quién te toca. ¡Sin cotillear el de los demás!';
+    $('askSub').textContent = 'Palabrita de muñeco de nieve: no toques el de nadie más 🤞'; $('passOut').hidden = true;
+    fetch(`${LIBRETA}/sala?s=${sid}`, {cache: 'no-store'}).then(r => r.json()).then(j => {
+      if (!j.nombres) return;
+      lista = j.nombres.map(n => ({name: n})); abiertos = new Set(j.abiertos || []); renderPass();
+    }).catch(() => habla('Uy, no me llega internet. Recarga la página 📶'));
+    clearInterval(sondeo); sondeo = setInterval(leerLibreta, 8000);
+    scrollTo(0, 0); return;
+  }
   if (h.startsWith('#g-')) {
     const partes = h.slice(3).split('-').filter(Boolean);
     sid = /^[a-z0-9]{10,24}$/.test(partes[0] || '') && !/^[0-9a-f]+$/.test(partes[0]) ? partes.shift() : '';
