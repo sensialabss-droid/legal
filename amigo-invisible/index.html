@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo invisible familiar</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0c3326">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido, de familia, una noche de Navidad; claro y sin complicaciones.
+   IDEA: un sobre de regalo cerrado que solo abre quien lo recibe.
+   PICTURE: un regalo grande con lazo que se destapa con confeti; nieve suave de fondo.
+   COLOUR and TYPE: verde abeto profundo, rojo de lazo, dorado de acento; Fredoka + Nunito.
+   LAYOUT: una columna tranquila; arriba título y regalo, debajo el formulario y los sobres. */
+:root{color-scheme:dark;--bg:#0c3326;--bg2:#0f4231;--card:#134d3a;--line:#2a6b54;--ink:#f6f1e7;--soft:#bcd3c7;--red:#d7263d;--red2:#a51b2e;--gold:#f2c14e;--ok:#7ee0a8}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 70% -10%,#1b5a44 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px) 64px}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,7vw,54px)}h2{font-size:26px;margin-bottom:6px}
+.sub{color:var(--soft);margin:8px 0 0}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:center;margin-bottom:28px}
+.hero svg{width:100%;max-width:300px;justify-self:center;filter:drop-shadow(0 18px 24px #0006)}
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,28px);margin-bottom:22px;box-shadow:0 10px 30px #0004}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+label{display:block;font-weight:700;font-size:14px;color:var(--soft);margin-bottom:4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#0b2c21;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.people{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.p{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 44px;gap:8px;align-items:center;background:#0b2c2166;border:1px solid var(--line);border-radius:16px;padding:8px}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 44px;gap:8px;align-items:center;background:#0b2c2166;border:1px solid var(--line);border-radius:16px;padding:8px}
+.pr span{color:var(--gold);font-weight:800}
+.toggle{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:700;cursor:pointer;min-height:44px;margin-top:8px}.toggle input{width:26px;height:26px;min-height:0;accent-color:var(--red);margin:0}
+#kidsBox[hidden]{display:none}
+textarea.i{resize:vertical;min-height:44px;line-height:1.35}
+.wish{margin:0;padding-left:18px}.wish li{margin:2px 0}
+.x{background:none;border:0;color:var(--soft);font-size:22px;width:44px;height:44px;border-radius:12px;cursor:pointer}
+.x:hover{background:#ffffff14;color:var(--ink)}
+.hint{font-size:14px;color:var(--soft);margin:10px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:0;font:700 16px Nunito,sans-serif;cursor:pointer;text-decoration:none;color:var(--ink);background:#ffffff1a}
+.btn:hover{background:#ffffff2a}
+.big{background:linear-gradient(180deg,var(--red),var(--red2));font-size:19px;min-height:58px;padding:0 30px;box-shadow:0 8px 0 #6e1020,0 14px 24px #0006}
+.big:active{transform:translateY(4px);box-shadow:0 4px 0 #6e1020}
+.wa{background:#1fa855}.wa:hover{background:#25c063}
+.err{color:#ffb3b3;font-weight:700;margin:12px 0 0}
+.envs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px}
+.env{position:relative;background:linear-gradient(160deg,#f7efe0,#e9dcc3);color:#3a2a1a;border-radius:16px;padding:18px 16px 16px;overflow:hidden}
+.env::before{content:"";position:absolute;inset:0 0 auto 0;height:52px;background:linear-gradient(160deg,transparent 49.5%,#00000012 50%),linear-gradient(200deg,transparent 49.5%,#00000012 50%)}
+.env h3{font-size:22px;position:relative}
+.env .seal{position:absolute;right:14px;top:12px;width:34px;height:34px;border-radius:50%;background:var(--red);box-shadow:inset 0 -3px 0 #0003}
+.env p{margin:4px 0 12px;font-size:14px;color:#6b5843}
+.env .row{margin-top:8px}.env .btn{min-height:44px;font-size:15px;padding:0 14px}
+.env .copy{background:#3a2a1a14;color:#3a2a1a}
+.env.sent::after{content:"Enviado";position:absolute;right:-34px;top:16px;transform:rotate(35deg);background:var(--ok);color:#073;font-weight:800;font-size:12px;padding:3px 40px}
+.confirm{display:none;margin-top:10px;font-weight:700}.confirm.show{display:block}
+.small{font-size:13px;color:var(--soft)}
+#pass{display:none;padding-top:10px}
+body.pm #setup{display:none}body.pm:not(.r) #pass{display:block}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.nb{min-height:84px;border-radius:20px;border:0;font:700 22px Fredoka,Nunito,sans-serif;color:#3a2a1a;background:linear-gradient(160deg,#f7efe0,#e9dcc3);box-shadow:0 6px 0 #b9a27f;cursor:pointer;padding:8px}
+.nb:active{transform:translateY(3px);box-shadow:0 3px 0 #b9a27f}
+.nb.seen{background:#ffffff14;color:var(--soft);box-shadow:none;font-size:18px}
+.nb.seen::after{content:" ✓";color:var(--ok)}
+.ask{display:none;margin-top:20px;text-align:center}.ask.show{display:block}
+.ask p{font-size:22px;font-weight:800;margin:0 0 6px}
+.gold{background:linear-gradient(180deg,#ffd76a,#e0a92e);color:#3a2a1a;box-shadow:0 8px 0 #9c7316,0 14px 24px #0006}
+/* vista del sobre */
+#reveal{display:none;min-height:88vh;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+body.r #setup{display:none}body.r #reveal{display:flex}
+.giftwrap{width:min(300px,78vw);cursor:pointer;background:none;border:0;padding:0}
+.giftwrap svg{width:100%;overflow:visible;filter:drop-shadow(0 22px 26px #0007)}
+#lid{transition:transform .9s cubic-bezier(.2,1.4,.4,1);transform-origin:150px 120px}
+.open #lid{transform:translate(95px,-70px) rotate(32deg)}
+.giftwrap:not(.open) svg{animation:wob 2.4s ease-in-out infinite}
+@keyframes wob{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-4deg)}90%{transform:rotate(4deg)}95%{transform:rotate(-2deg)}}
+.result{display:none;background:linear-gradient(160deg,#f7efe0,#e9dcc3);color:#3a2a1a;border-radius:22px;padding:24px 22px;max-width:440px;width:100%;box-shadow:0 18px 40px #0007;animation:up .7s cubic-bezier(.2,1.3,.4,1)}
+.result.show{display:block}
+@keyframes up{from{transform:translateY(60px) scale(.9);opacity:0}}
+.result .who{font-family:Fredoka,sans-serif;font-weight:700;font-size:clamp(40px,11vw,60px);color:var(--red2);line-height:1;margin:6px 0 14px;overflow-wrap:anywhere}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;text-align:left;margin:0;font-size:16px}
+.facts dt{font-weight:800;color:#7a6550}.facts dd{margin:0}
+.shh{margin-top:14px;font-weight:800;color:#1b5a44}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+@media(max-width:640px){
+ .hero{grid-template-columns:1fr}.hero svg{max-width:200px;grid-row:1}
+ .grid{grid-template-columns:1fr}
+ .p{grid-template-columns:minmax(0,1fr) 44px}.p .i{grid-column:1/3}.p .x{grid-column:2;grid-row:1}
+ .pr{grid-template-columns:minmax(0,1fr) 44px}.pr span{display:none}.pr .a{grid-column:1;grid-row:1}.pr .b{grid-column:1;grid-row:2}.pr .x{grid-column:2;grid-row:1/3}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas><canvas id="confetti"></canvas>
+<main>
+<section id="setup">
+ <div class="hero">
+  <div>
+   <h1>Amigo invisible de la familia</h1>
+   <p class="sub">Apunta quién juega, pon el precio y sortea. Cada uno recibe su sobre por WhatsApp y solo él sabe a quién le ha tocado. Ni siquiera tú lo ves.</p>
+  </div>
+  <svg viewBox="0 0 300 300" aria-hidden="true"><use href="#gift"/></svg>
+ </div>
+
+ <div class="card">
+  <h2>El evento</h2>
+  <div class="grid">
+   <div><label for="e">Nombre</label><input id="e"></div>
+   <div><label for="b">Precio máximo del regalo (€)</label><input id="b" type="number" min="0" step="1" inputmode="numeric"></div>
+   <div><label for="d">Día de la entrega</label><input id="d" type="date"></div>
+   <div><label for="l">Dónde</label><input id="l"></div>
+  </div>
+  <div style="margin-top:14px"><label for="n">Nota para todos (opcional)</label><input id="n" placeholder="Algo hecho a mano suma puntos"></div>
+ </div>
+
+ <div class="card">
+  <h2>Quién juega</h2>
+  <p class="hint">Escribe el nombre de verdad de cada uno (es el que saldrá en su mensaje: «¡Hola, Lucía!») y lo que le gustaría que le regalen. Eso solo lo verá quien le toque.</p>
+  <p class="hint">Las parejas ya van puestas: tu hermano y tu cuñada no se tocan entre ellos, y tu hermana y tu cuñado tampoco.</p>
+  <div class="people" id="people"></div>
+  <div class="row"><button class="btn" id="add">+ Añadir persona</button></div>
+ </div>
+
+ <div class="card">
+  <h2>Sobrinos</h2>
+  <label class="toggle"><input type="checkbox" id="kidsOn"> Este año juegan los sobrinos</label>
+  <div id="kidsBox">
+   <p class="hint">Entre los sobrinos no se tocan: siempre le regalan a un mayor.</p>
+   <div class="people" id="kids"></div>
+   <div class="row"><button class="btn" id="addKid">+ Añadir sobrino</button></div>
+  </div>
+ </div>
+
+ <div class="card" id="drawCard">
+  <h2>El sorteo</h2>
+  <div id="drawArea">
+   <p class="hint" style="margin-top:0">Cuando todo esté bien, pulsa el botón. Puedes repetirlo si alguien se apunta tarde.</p>
+   <div class="row"><button class="btn big" id="draw">Hacer el sorteo</button></div>
+  </div>
+  <p class="err" id="err"></p>
+  <div id="envBox" style="display:none">
+   <p class="hint" style="margin-top:0">¡Sorteo hecho! Hay dos formas de repartir los sobres:</p>
+   <div class="row"><button class="btn big gold" id="goPass">Pasar el móvil</button></div>
+   <p class="hint">Si estáis juntos: cada uno toca su nombre, ve su regalo y lo tapa antes de pasar el móvil.</p>
+   <p class="hint" style="margin-top:18px"><b>O por WhatsApp:</b> pulsa el botón verde de cada sobre, elige a esa persona y envía. El nombre va escondido dentro del enlace.</p>
+   <div class="envs" id="envs"></div>
+   <div class="row">
+    <button class="btn" id="redo">Repetir el sorteo</button>
+   </div>
+   <div class="confirm" id="redoAsk">¿Seguro? Los sobres ya enviados dejarán de valer.
+    <div class="row"><button class="btn big" id="redoYes">Sí, sortear otra vez</button><button class="btn" id="redoNo">No</button></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="card">
+  <h2>¿Te han mandado un código?</h2>
+  <p class="hint" style="margin-top:0">Si el enlace no te abrió el regalo, pega aquí el código que venía en el mensaje.</p>
+  <div class="row"><input id="code" placeholder="Pega aquí tu código" style="flex:1 1 220px"><button class="btn big" id="openCode">Abrir</button></div>
+  <p class="err" id="codeErr"></p>
+ </div>
+</section>
+
+<section id="pass">
+ <h1>¡A pasar el móvil!</h1>
+ <p class="sub">Que cada uno toque su nombre. Los demás, mirad al techo.</p>
+ <div class="names" id="names"></div>
+ <div class="ask" id="ask">
+  <p id="askTxt"></p>
+  <p class="small" style="font-size:15px">Que no mire nadie más.</p>
+  <div class="row" style="justify-content:center"><button class="btn big" id="askYes">Sí, soy yo</button><button class="btn" id="askNo">No</button></div>
+ </div>
+ <div class="row" style="margin-top:28px"><button class="btn" id="passOut">Volver al sorteo</button></div>
+</section>
+
+<section id="reveal">
+ <h1 id="hi">¡Hola!</h1>
+ <p class="sub" id="tap">Toca el regalo para abrirlo</p>
+ <button class="giftwrap" id="giftBtn" aria-label="Abrir el regalo">
+  <svg viewBox="0 0 300 300"><use href="#giftBody"/><g id="lid"><use href="#giftLid"/></g></svg>
+ </button>
+ <div class="result" id="result">
+  <div>Te ha tocado regalar a</div>
+  <div class="who" id="who"></div>
+  <dl class="facts" id="facts"></dl>
+  <p class="shh">Shhh… no se lo digas a nadie.</p>
+ </div>
+ <p class="small"><a href="#" id="back" style="color:var(--soft)">Ir al inicio</a></p>
+</section>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <linearGradient id="gb" x1="0" x2="1"><stop offset="0" stop-color="#e0303f"/><stop offset=".55" stop-color="#c41f33"/><stop offset="1" stop-color="#8f1424"/></linearGradient>
+  <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#f03a4a"/><stop offset="1" stop-color="#a5182b"/></linearGradient>
+  <linearGradient id="go" x1="0" x2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".5" stop-color="#f2c14e"/><stop offset="1" stop-color="#c8932a"/></linearGradient>
+  <g id="giftBody">
+   <ellipse cx="150" cy="282" rx="112" ry="12" fill="#0005"/>
+   <rect x="50" y="130" width="200" height="150" rx="10" fill="url(#gb)"/>
+   <rect x="50" y="130" width="200" height="16" fill="#0002"/>
+   <rect x="136" y="130" width="28" height="150" fill="url(#go)"/>
+   <circle cx="90" cy="190" r="5" fill="#fff6"/><circle cx="210" cy="235" r="5" fill="#fff6"/><circle cx="100" cy="250" r="4" fill="#fff5"/><circle cx="215" cy="170" r="4" fill="#fff5"/>
+  </g>
+  <g id="giftLid">
+   <path d="M150 104c-30-46-78-40-72-12 5 22 46 22 72 12z" fill="url(#go)"/>
+   <path d="M150 104c30-46 78-40 72-12-5 22-46 22-72 12z" fill="url(#go)"/>
+   <path d="M150 104c-18-24-46-22-48-8" fill="none" stroke="#b07f1e" stroke-width="3"/>
+   <rect x="38" y="100" width="224" height="40" rx="10" fill="url(#gl)"/>
+   <rect x="38" y="100" width="224" height="8" rx="4" fill="#fff3"/>
+   <rect x="136" y="100" width="28" height="40" fill="url(#go)"/>
+   <circle cx="150" cy="104" r="13" fill="#e3ad35"/>
+  </g>
+  <g id="gift"><use href="#giftBody"/><use href="#giftLid"/></g>
+ </defs>
+</svg>
+
+<script>
+{
+const ENLACE = 'https://sensialabss-droid.github.io/legal/amigo-invisible/';
+const KEY = 'regalo-familia-2026';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let nid = 100;
+const PAIRS = [[3, 5], [4, 6]];
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+};
+let st = store.get('ai-state5', null) || {
+  e: 'Amigo invisible de la familia', b: 30, d: '2026-12-24', l: '', n: '', kidsOn: false,
+  people: [
+    {id: 1, name: '', ph: 'Tu nombre', sob: false, i: ''},
+    {id: 2, name: '', ph: 'Nombre de tu madre', sob: false, i: ''},
+    {id: 3, name: '', ph: 'Nombre de tu hermano', sob: false, i: ''},
+    {id: 4, name: '', ph: 'Nombre de tu hermana', sob: false, i: ''},
+    {id: 5, name: '', ph: 'Nombre de tu cuñada', sob: false, i: ''},
+    {id: 6, name: '', ph: 'Nombre de tu cuñado', sob: false, i: ''},
+    {id: 7, name: '', ph: 'Sobrino o sobrina 1', sob: true, i: ''},
+    {id: 8, name: '', ph: 'Sobrino o sobrina 2', sob: true, i: ''},
+    {id: 9, name: '', ph: 'Sobrino o sobrina 3', sob: true, i: ''}
+  ],
+  pairs: [[3, 5], [4, 6]]
+};
+st.people.forEach(p => nid = Math.max(nid, p.id + 1));
+let sobres = store.get('ai-sobres', null);
+let sent = store.get('ai-sent', {});
+const save = () => { store.set('ai-state5', st); store.set('ai-sobres', sobres); store.set('ai-sent', sent) };
+
+function enc(o) {
+  const b = new TextEncoder().encode(JSON.stringify(o));
+  let h = '';
+  b.forEach((x, i) => { h += (x ^ KEY.charCodeAt(i % KEY.length)).toString(16).padStart(2, '0') });
+  return h;
+}
+function dec(h) {
+  h = String(h).trim().replace(/^.*#?s-/, '').replace(/[^0-9a-f]/gi, '');
+  if (!h || h.length % 2) throw 0;
+  const a = new Uint8Array(h.length / 2);
+  for (let i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16) ^ KEY.charCodeAt(i % KEY.length);
+  return JSON.parse(new TextDecoder().decode(a));
+}
+const fecha = d => { if (!d) return ''; const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}) };
+
+/* ---- formulario ---- */
+['e', 'b', 'd', 'l', 'n'].forEach(k => { $(k).value = st[k] ?? ''; $(k).addEventListener('input', () => { st[k] = $(k).value; save() }) });
+const byId = id => st.people.find(p => p.id === id);
+const label = p => p ? (p.name.trim() || (p.ph || 'sin nombre').replace(/^Nombre de tu /, 'Tu ')) : '';
+const rowHTML = p => `
+   <div class="p" data-id="${p.id}">
+    <input class="nm" value="${esc(p.name)}" placeholder="${esc(p.ph || (p.sob ? 'Nombre del sobrino' : 'Nombre'))}" aria-label="Nombre">
+    <textarea class="i" rows="1" placeholder="Qué le gustaría (separa con comas)" aria-label="Regalos que le gustarían">${esc(p.i)}</textarea>
+    <button class="x" aria-label="Quitar">×</button>
+   </div>`;
+function renderPairs() {}
+function renderPeople() {
+  $('people').innerHTML = st.people.filter(p => !p.sob).map(rowHTML).join('');
+  $('kids').innerHTML = st.people.filter(p => p.sob).map(rowHTML).join('');
+  $('kidsOn').checked = !!st.kidsOn; $('kidsBox').hidden = !st.kidsOn;
+  renderPairs();
+}
+for (const box of ['people', 'kids']) {
+  $(box).addEventListener('input', ev => {
+    const row = ev.target.closest('.p'); if (!row) return;
+    const p = byId(+row.dataset.id);
+    if (ev.target.classList.contains('nm')) p.name = ev.target.value;
+    if (ev.target.classList.contains('i')) p.i = ev.target.value;
+    save();
+  });
+  $(box).addEventListener('change', ev => { if (ev.target.classList.contains('nm')) renderPairs() });
+  $(box).addEventListener('click', ev => {
+    if (!ev.target.classList.contains('x')) return;
+    const id = +ev.target.closest('.p').dataset.id;
+    st.people = st.people.filter(p => p.id !== id);
+        save(); renderPeople();
+  });
+}
+$('kidsOn').onchange = () => { st.kidsOn = $('kidsOn').checked; save(); renderPeople() };
+const addTo = (sob, box) => { st.people.push({id: nid++, name: '', ph: '', sob, i: ''}); save(); renderPeople(); const all = $(box).querySelectorAll('.nm'); all[all.length - 1].focus() };
+$('add').onclick = () => addTo(false, 'people');
+$('addKid').onclick = () => addTo(true, 'kids');
+
+/* ---- sorteo ---- */
+function sortear(list) {
+  const n = list.length;
+  const paired = (x, y) => PAIRS.some(pr => (pr[0] === x && pr[1] === y) || (pr[0] === y && pr[1] === x));
+  const ok = (a, b) => a !== b && !paired(list[a].id, list[b].id) && !(list[a].sob && list[b].sob);
+  for (let t = 0; t < 400; t++) {
+    const givers = [...Array(n).keys()].sort(() => Math.random() - .5);
+    const used = new Set(), res = {};
+    const go = k => {
+      if (k === n) return true;
+      const g = givers[k];
+      const opts = [...Array(n).keys()].filter(r => !used.has(r) && ok(g, r)).sort(() => Math.random() - .5);
+      for (const r of opts) { used.add(r); res[g] = r; if (go(k + 1)) return true; used.delete(r) }
+      return false;
+    };
+    if (go(0)) return res;
+  }
+  return null;
+}
+function hacer() {
+  $('err').textContent = '';
+  const list = st.people.filter(p => !p.sob || st.kidsOn).map(p => ({...p, name: p.name.trim()}));
+  const sin = list.find(p => !p.name); if (sin) return $('err').textContent = `Falta escribir un nombre (${sin.ph || (sin.sob ? 'un sobrino' : 'persona nueva')}). Si no juega, quítalo con la ×.`;
+  const names = list.map(p => p.name.toLowerCase());
+  if (new Set(names).size !== names.length) return $('err').textContent = 'Hay dos personas con el mismo nombre: ponles algo distinto.';
+  if (list.length < 3) return $('err').textContent = 'Hacen falta al menos 3 personas.';
+  const res = sortear(list);
+  if (!res) return $('err').textContent = 'Con estas parejas y sobrinos no sale ningún reparto posible. Prueba a meter a más gente.';
+  sobres = list.map((p, k) => ({name: p.name, t: enc({g: p.name, r: list[res[k]].name, i: list[res[k]].i || '', e: st.e, b: st.b, d: st.d, l: st.l, n: st.n})}));
+  sent = {}; seen = {}; store.set('ai-seen', seen); save();
+  shuffleShow();
+}
+function mensaje(s) {
+  const url = ENLACE + '#s-' + s.t;
+  return `🎁 ¡Hola, ${s.name}! Ya hemos hecho el sorteo del ${st.e || 'amigo invisible'}.\n\nAbre aquí tu regalo (solo lo verás tú):\n${url}\n\nSi no se te abre, entra en ${ENLACE} y pega este código abajo del todo:\n${s.t}`;
+}
+function renderSobres() {
+  if (!sobres) { $('envBox').style.display = 'none'; $('drawArea').style.display = ''; return }
+  $('drawArea').style.display = 'none'; $('envBox').style.display = '';
+  $('envs').innerHTML = sobres.map((s, k) => `
+   <div class="env ${sent[k] ? 'sent' : ''}" data-k="${k}">
+    <span class="seal"></span>
+    <h3>${esc(s.name)}</h3>
+    <p>Sobre cerrado, listo para enviar</p>
+    <div class="row">
+     <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(mensaje(s))}">Enviar por WhatsApp</a>
+     <button class="btn copy">Copiar</button>
+    </div>
+   </div>`).join('');
+}
+$('envs').addEventListener('click', async ev => {
+  const card = ev.target.closest('.env'); if (!card) return;
+  const k = +card.dataset.k;
+  if (ev.target.classList.contains('copy')) {
+    try { await navigator.clipboard.writeText(mensaje(sobres[k])); ev.target.textContent = 'Copiado' } catch { ev.target.textContent = 'No se pudo' }
+    setTimeout(() => ev.target.textContent = 'Copiar', 1800);
+  }
+  if (ev.target.closest('.wa') || ev.target.classList.contains('copy')) { sent[k] = 1; save(); card.classList.add('sent') }
+});
+function shuffleShow() {
+  const btn = $('draw'); btn.disabled = true;
+  const names = st.people.filter(p => !p.sob || st.kidsOn).map(p => p.name);
+  let t = 0;
+  const iv = setInterval(() => {
+    btn.textContent = names[Math.floor(Math.random() * names.length)] || '…';
+    if (++t > 16) { clearInterval(iv); btn.disabled = false; btn.textContent = 'Hacer el sorteo'; renderSobres(); burst(innerWidth / 2, innerHeight / 2); $('drawCard').scrollIntoView({behavior: 'smooth'}) }
+  }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 90);
+}
+$('draw').onclick = hacer;
+$('redo').onclick = () => $('redoAsk').classList.add('show');
+$('redoNo').onclick = () => $('redoAsk').classList.remove('show');
+$('redoYes').onclick = () => { $('redoAsk').classList.remove('show'); sobres = null; save(); renderSobres(); hacer() };
+
+/* ---- pasar el móvil ---- */
+let seen = store.get('ai-seen', {}), pick = -1;
+function renderPass() {
+  $('names').innerHTML = (sobres || []).map((s, k) => `<button class="nb ${seen[k] ? 'seen' : ''}" data-k="${k}">${esc(s.name)}</button>`).join('');
+  $('ask').classList.remove('show');
+}
+$('goPass').onclick = () => { document.body.classList.add('pm'); renderPass(); scrollTo(0, 0) };
+$('passOut').onclick = () => { document.body.classList.remove('pm'); $('drawCard').scrollIntoView() };
+$('names').addEventListener('click', ev => {
+  const b = ev.target.closest('.nb'); if (!b) return;
+  pick = +b.dataset.k;
+  $('askTxt').textContent = `¿Eres ${sobres[pick].name}?`;
+  $('ask').classList.add('show'); $('ask').scrollIntoView({behavior: 'smooth', block: 'center'});
+});
+$('askNo').onclick = () => $('ask').classList.remove('show');
+$('askYes').onclick = () => { if (pick < 0) return; show(sobres[pick].t); $('back').textContent = 'Tapar y pasar el móvil' };
+
+/* ---- abrir el regalo ---- */
+let data = null;
+function show(tok) {
+  try { data = dec(tok) } catch { return false }
+  document.body.classList.add('r');
+  $('giftBtn').classList.remove('open'); $('result').classList.remove('show'); $('tap').style.display = '';
+  $('hi').textContent = `¡Hola, ${data.g}!`;
+  scrollTo(0, 0);
+  return true;
+}
+$('giftBtn').onclick = () => {
+  if (!data || $('giftBtn').classList.contains('open')) return;
+  $('giftBtn').classList.add('open'); $('tap').style.display = 'none';
+  const r = $('giftBtn').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 3);
+  setTimeout(() => {
+    $('who').textContent = data.r;
+    const f = [['Precio', data.b ? `Hasta ${data.b} €` : ''], ['Cuándo', fecha(data.d)], ['Dónde', data.l], ['Nota', data.n]].filter(x => x[1]);
+    const w = String(data.i || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+    $('facts').innerHTML = f.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('') + (w.length ? `<dt>Le gustaría</dt><dd><ul class="wish">${w.map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : '');
+    $('result').classList.add('show');
+    $('result').scrollIntoView({behavior: 'smooth', block: 'center'});
+  }, 550);
+};
+$('openCode').onclick = () => { $('codeErr').textContent = show($('code').value) ? '' : 'Ese código no es válido. Cópialo entero del mensaje.' };
+$('back').onclick = ev => { ev.preventDefault(); document.body.classList.remove('r');
+  if (document.body.classList.contains('pm')) { if (pick >= 0) { seen[pick] = 1; store.set('ai-seen', seen) } pick = -1; $('back').textContent = 'Ir al inicio'; $('result').classList.remove('show'); renderPass(); scrollTo(0, 0); return } try { history.replaceState(null, '', location.pathname + location.search) } catch {} };
+function route() { const h = location.hash; if (h.startsWith('#s-')) show(h.slice(3)); else document.body.classList.remove('r') }
+addEventListener('hashchange', route);
+
+/* ---- nieve y confeti ---- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sc = $('snow'), sx = sc.getContext('2d'), cc = $('confetti'), cx = cc.getContext('2d');
+let flakes = [], bits = [];
+function size() { for (const c of [sc, cc]) { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio } }
+const snowRO = new ResizeObserver(size); snowRO.observe(document.documentElement); size();
+for (let i = 0; i < 70; i++) flakes.push({x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.6, v: .0006 + Math.random() * .0012, w: Math.random() * 6});
+function burst(x, y) {
+  if (reduce) return;
+  const cols = ['#f2c14e', '#d7263d', '#ffffff', '#7ee0a8', '#ff8fa3'];
+  for (let i = 0; i < 140; i++) { const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 9; bits.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 6, c: cols[i % 5], r: Math.random() * 6, life: 120}) }
+}
+function frame() {
+  const d = devicePixelRatio, W = sc.width, H = sc.height;
+  sx.clearRect(0, 0, W, H); sx.fillStyle = '#ffffffcc';
+  for (const f of flakes) {
+    if (!reduce) { f.y += f.v; f.w += .01; if (f.y > 1.02) { f.y = -.02; f.x = Math.random() } }
+    sx.beginPath(); sx.arc((f.x + Math.sin(f.w) * .01) * W, f.y * H, f.r * d, 0, 7); sx.fill();
+  }
+  cx.clearRect(0, 0, cc.width, cc.height);
+  bits = bits.filter(b => b.life-- > 0);
+  for (const b of bits) {
+    b.vy += .25; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.r += .2;
+    cx.save(); cx.translate(b.x * d, b.y * d); cx.rotate(b.r); cx.fillStyle = b.c; cx.globalAlpha = Math.min(1, b.life / 40); cx.fillRect(-5 * d, -3 * d, 10 * d, 6 * d); cx.restore();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+renderPeople(); renderSobres(); route();
+}
+</script>
+</body>
+</html>
