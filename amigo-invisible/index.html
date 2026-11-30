@@ -21,6 +21,7 @@
 :root{color-scheme:dark;--bg:#0b1838;--ink:#f6f1e7;--soft:#bcd3c7;--red:#d7263d;--red2:#a51b2e;--gold:#f2c14e;--ok:#7ee0a8;--paper:#f7efe0}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+.bgfill{position:fixed;inset:-40px;z-index:0;background:url(fondo.jpg) center/cover no-repeat;filter:blur(22px) brightness(.55) saturate(1.2)}
 .bg{position:fixed;inset:0;z-index:0;background:url(fondo.jpg) center bottom/cover no-repeat}
 .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(#08112ccc 0%,#08112c55 22%,transparent 40%)}
 .glass{background:#0a1433cc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #ffffff24;border-radius:28px;padding:4px 18px 22px;box-shadow:0 20px 50px #0008}
@@ -90,7 +91,8 @@ input:focus,button:focus-visible,a:focus-visible{outline:none;border-color:var(-
 #pass{display:none}
 body.pm #home{display:none}body.pm:not(.r) #pass{display:block}
 .names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
-.nb{min-height:84px;border-radius:22px;border:0;font:700 22px Fredoka,sans-serif;color:#3a2a1a;background:var(--paper);box-shadow:0 6px 0 #b9a27f;cursor:pointer;padding:8px;overflow-wrap:anywhere}
+@media(min-width:520px){.names{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.nb{min-height:62px;border-radius:22px;border:0;font:700 22px Fredoka,sans-serif;color:#3a2a1a;background:var(--paper);box-shadow:0 6px 0 #b9a27f;cursor:pointer;padding:8px;overflow-wrap:anywhere}
 .nb:active{transform:translateY(3px);box-shadow:0 3px 0 #b9a27f}
 .nb.locked{background:#ffffff10;color:#bcd3c7aa;box-shadow:none;font-size:17px;cursor:not-allowed}.nb.locked::after{content:" 🔒";}
 .nb small{display:block;font:800 12px Nunito,sans-serif;color:var(--gold)}
@@ -131,7 +133,7 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div><button id="sm" aria-label="Hablar con el muñeco de nieve"></button><div id="smSay" role="status"></div><canvas id="snow"></canvas><canvas id="confetti"></canvas>
+<div class="bgfill" aria-hidden="true"></div><div class="bg" aria-hidden="true"></div><button id="sm" aria-label="Hablar con el muñeco de nieve"></button><div id="smSay" role="status"></div><canvas id="snow"></canvas><canvas id="confetti"></canvas>
 <main>
 
 <section id="home">
@@ -500,7 +502,9 @@ function burst(x, y) {
 }
 function frame() {
   const d = devicePixelRatio, W = sc.width, H = sc.height;
-  sx.clearRect(0, 0, W, H); sx.fillStyle = '#ffffffcc';
+  sx.clearRect(0, 0, W, H);
+  if (typeof cielo === 'function' && window.__cieloListo) cielo(performance.now());
+  sx.fillStyle = '#ffffffcc';
   for (const f of flakes) {
     if (!reduce) { f.y += f.v; f.w += .01; if (f.y > 1.02) { f.y = -.02; f.x = Math.random() } }
     sx.beginPath(); sx.arc((f.x + Math.sin(f.w) * .01) * W, f.y * H, f.r * d, 0, 7); sx.fill();
@@ -520,8 +524,20 @@ requestAnimationFrame(frame);
 const FRASES_TOQUE = ['¡Ay, que me haces cosquillas!', 'No insistas: no pienso chivarme.', '¡Cuidado con la nariz, que es mi merienda!', 'Tengo los pies helados… bueno, no tengo pies.', 'A ti te ha tocado… ¡uy, casi me chivo!', 'Sí, sé quién te toca. No, no te lo digo.', 'Psst… ¿has escrito ya lo que te gustaría?', 'Si me das un abrazo me derrito. Mejor choca esos cinco.', '¡Jo, jo, jo! Ah no, ese es el otro.', 'Guardo más secretos que la abuela.'];
 const sm = $('sm'), say = $('smSay');
 /* dónde está el muñeco dentro del dibujo (1024×1536), y cómo se recorta la imagen en pantalla */
+let mx = 0, my = 0;
+/* la escena (1024×1536): en móvil llena la pantalla; en pantallas anchas se ve entera y los lados se rellenan difuminados */
+function geo() {
+  const W = innerWidth, H = innerHeight, ancha = W / H > .62;
+  const k = (ancha ? H / 1536 : Math.max(W / 1024, H / 1536)) * 1.04, iw = 1024 * k, ih = 1536 * k;
+  return {W, H, k, iw, ih, ox: (W - iw) / 2 + mx, oy: H - ih + Math.abs(ih - H) * 0 + my * .6 + (ancha ? (ih - H) * .5 : 0)};
+}
+function pintaFondo() {
+  const g = geo(), bg = document.querySelector('.bg');
+  bg.style.backgroundSize = `${g.iw}px ${g.ih}px`; bg.style.backgroundPosition = `${g.ox}px ${g.oy}px`;
+}
 function colocaMuneco() {
-  const W = innerWidth, H = innerHeight, k = Math.max(W / 1024, H / 1536), iw = 1024 * k, ih = 1536 * k, ox = (W - iw) / 2, oy = H - ih;
+  pintaFondo();
+  const {W, H, k, iw, ih, ox, oy} = geo();
   const x0 = ox + 40 * k, y0 = oy + 790 * k, x1 = ox + 500 * k, y1 = oy + 1500 * k;
   sm.style.left = Math.max(0, x0) + 'px'; sm.style.top = y0 + 'px';
   sm.style.width = Math.max(60, x1 - Math.max(0, x0)) + 'px'; sm.style.height = (y1 - y0) + 'px';
@@ -553,7 +569,45 @@ addEventListener('resize', () => { colocaMuneco(); smVisible() });
 new MutationObserver(smVisible).observe(document.body, {attributes: true, attributeFilter: ['class']});
 new MutationObserver(smVisible).observe($('slotbox'), {attributes: true, attributeFilter: ['class']});
 colocaMuneco(); smVisible();
+window.__cieloListo = true;
 setTimeout(() => { if (!sm.hidden && !document.body.classList.contains('r')) habla('¡Hola! Tócame si te atreves 👋') }, 1400);
+
+/* ---- fondo vivo: se mueve un poco con el dedo o al inclinar el móvil ---- */
+let objX = 0, objY = 0;
+if (!reduce) {
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { objX = (e.clientX / innerWidth - .5) * -18; objY = (e.clientY / innerHeight - .5) * -10 } }, {passive: true});
+  if ('DeviceOrientationEvent' in window && typeof DeviceOrientationEvent.requestPermission !== 'function')
+    addEventListener('deviceorientation', e => { if (e.gamma == null) return; objX = Math.max(-1, Math.min(1, e.gamma / 30)) * -14; objY = Math.max(-1, Math.min(1, (e.beta - 45) / 30)) * -8 }, {passive: true});
+  const suave = () => { const nx = mx + (objX - mx) * .08, ny = my + (objY - my) * .08; if (Math.abs(nx - mx) > .05 || Math.abs(ny - my) > .05) { mx = nx; my = ny; colocaMuneco() } requestAnimationFrame(suave) };
+  requestAnimationFrame(suave);
+}
+
+/* ---- estrellas que titilan y alguna estrella fugaz ---- */
+const estrellas = Array.from({length: 34}, () => ({x: 40 + Math.random() * 944, y: 20 + Math.random() * 620, f: Math.random() * 6, r: .8 + Math.random() * 1.6}));
+let fugaz = null, proximaFugaz = performance.now() + 5000;
+function cielo(now) {
+  const d = devicePixelRatio, g = geo();
+  for (const e of estrellas) {
+    const a = .35 + .65 * Math.abs(Math.sin(now / 900 + e.f));
+    sx.globalAlpha = a; sx.fillStyle = '#fff8d8';
+    sx.beginPath(); sx.arc((g.ox + e.x * g.k) * d, (g.oy + e.y * g.k) * d, e.r * d * (.7 + a * .5), 0, 7); sx.fill();
+  }
+  sx.globalAlpha = 1;
+  if (!fugaz && now > proximaFugaz && !reduce) {
+    fugaz = {t0: now, x: g.ox + (300 + Math.random() * 650) * g.k, y: g.oy + (40 + Math.random() * 200) * g.k};
+    proximaFugaz = now + 9000 + Math.random() * 8000;
+    if (!sm.hidden && !say.classList.contains('on') && Math.random() < .5) habla('¡Mira, una estrella fugaz! Pide un deseo 🌠');
+  }
+  if (fugaz) {
+    const t = (now - fugaz.t0) / 900;
+    if (t > 1) fugaz = null; else {
+      const x = (fugaz.x - t * 260) * d, y = (fugaz.y + t * 150) * d, grad = sx.createLinearGradient(x, y, x + 120 * d, y - 70 * d);
+      grad.addColorStop(0, `rgba(255,250,220,${1 - t})`); grad.addColorStop(1, 'rgba(255,250,220,0)');
+      sx.strokeStyle = grad; sx.lineWidth = 2.2 * d; sx.lineCap = 'round';
+      sx.beginPath(); sx.moveTo(x, y); sx.lineTo(x + 120 * d, y - 70 * d); sx.stroke();
+    }
+  }
+}
 
 /* ---- bolas de nieve: toca el paisaje y el muñeco te lanza una ---- */
 const NO_BOLA = 'button,a,input,label,textarea,.glass,.result,.slotbox,.names,.ask,.giftwrap,.bubble,#sm';
