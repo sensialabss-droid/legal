@@ -221,7 +221,7 @@ const KEY = 'regalo-familia-2026';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ADULTOS = [[1, 'Tú'], [2, 'Tu madre'], [3, 'Tu hermano'], [4, 'Tu cuñada'], [5, 'Tu hermana'], [6, 'Tu cuñado']];
+const ADULTOS = [[1, 'Tú'], [2, 'Tu madre'], [3, 'Pareja 1'], [4, 'Pareja 1'], [5, 'Pareja 2'], [6, 'Pareja 2']];
 const NINOS = [[7, 'Sobrino 1'], [8, 'Sobrino 2'], [9, 'Sobrino 3']];
 const PAREJAS = [[3, 4], [5, 6]];
 const NINO = new Set([7, 8, 9]);
@@ -229,9 +229,9 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 };
-let st = store.get('sorteo-1', null) || {b: '30', d: '2026-12-24', kidsOn: false, names: {}};
-let sobres = store.get('sorteo-sobres', null), sent = store.get('sorteo-sent', {}), seen = store.get('sorteo-seen', {});
-const save = () => { store.set('sorteo-1', st); store.set('sorteo-sobres', sobres); store.set('sorteo-sent', sent); store.set('sorteo-seen', seen) };
+let st = store.get('sorteo-2', null) || {b: '30', d: '2026-12-24', kidsOn: false, names: {1: 'Daniel', 2: 'Mamá', 3: 'Agustín', 4: 'Ana M', 5: 'Astrid', 6: 'Óscar'}};
+let sobres = store.get('sorteo-sobres2', null), sent = store.get('sorteo-sent2', {}), seen = store.get('sorteo-seen2', {});
+const save = () => { store.set('sorteo-2', st); store.set('sorteo-sobres2', sobres); store.set('sorteo-sent2', sent); store.set('sorteo-seen2', seen) };
 
 function enc(o) { const b = new TextEncoder().encode(JSON.stringify(o)); let h = ''; b.forEach((x, i) => { h += (x ^ KEY.charCodeAt(i % KEY.length)).toString(16).padStart(2, '0') }); return h }
 function dec(h) {
