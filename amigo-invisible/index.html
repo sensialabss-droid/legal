@@ -68,7 +68,13 @@ body.pm #home{display:none}body.pm:not(.r) #pass{display:block}
 .ask p{font:700 26px Fredoka,sans-serif;margin:0 0 4px}
 #reveal{display:none;min-height:90vh;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
-.stage{position:relative;width:min(340px,90vw);height:270px}
+.stage{position:relative;width:min(340px,90vw);height:270px;margin-top:62px}
+.bubble{position:absolute;left:4%;top:-64px;max-width:72%;background:#fff;color:#1d2a33;font:700 16px/1.25 Nunito,sans-serif;padding:10px 14px;border-radius:18px;box-shadow:0 8px 18px #0005;text-align:left;z-index:3;transition:opacity .3s,transform .3s}
+.bubble::after{content:"";position:absolute;left:44px;bottom:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+.bubble.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(.6);opacity:0}}
+.sound{position:fixed;top:12px;right:12px;z-index:8;width:46px;height:46px;border-radius:50%;border:0;background:#ffffff22;color:var(--ink);font-size:20px;cursor:pointer}
+.slot.win{animation:beat .5s ease-in-out 3}@keyframes beat{50%{transform:scale(1.06)}}
+.count{display:inline-block;margin-top:10px;background:var(--red);color:#fff;font-weight:800;border-radius:999px;padding:4px 14px;font-size:15px}
 .stage .snowman{position:absolute;left:-6px;bottom:0;width:58%;margin:0}
 .giftwrap{position:absolute;right:0;bottom:0;width:52%;cursor:pointer;background:none;border:0;padding:0}
 .giftwrap svg{width:100%;overflow:visible;filter:drop-shadow(0 18px 20px #0007)}
@@ -145,13 +151,15 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
 </section>
 
 <section id="reveal">
+ <button class="sound" id="sound" aria-label="Quitar el sonido">🔊</button>
  <h1 id="hi" style="font-size:clamp(36px,10vw,52px)">¡Hola!</h1>
  <p class="sub" id="tap">El muñeco ha preparado tu sorteo. Toca el regalo para empezar.</p>
  <div class="stage">
+  <div class="bubble" id="bubble"></div>
   <svg class="snowman" viewBox="0 0 240 280" aria-hidden="true"><use href="#sm"/><use href="#armR" class="wave"/></svg>
   <button class="giftwrap" id="giftBtn" aria-label="Abrir el regalo"><svg viewBox="0 0 300 300"><use href="#giftBody"/><g id="lid"><use href="#giftLid"/></g></svg></button>
  </div>
- <div class="slotbox" id="slotbox"><p id="slotTxt">El muñeco está sorteando…</p><div class="slot"><div class="reel" id="reel"></div></div></div>
+ <div class="slotbox" id="slotbox"><p id="slotTxt">El muñeco está sorteando…</p><div class="slot" id="slot"><div class="reel" id="reel"></div></div></div>
  <div class="result" id="result">
   <div>Te ha tocado regalar a</div>
   <div class="who" id="who"></div>
@@ -306,25 +314,49 @@ $('askYes').onclick = () => { if (pick >= 0) { show(sobres[pick].t); $('back').t
 
 /* ---- abrir el regalo ---- */
 let data = null;
+const FRASES_ANTES = ['¡Psst! Tengo algo para ti…', 'Me ha costado un montón no chivarme.', 'Toca el regalo, que me estoy derritiendo de los nervios.', 'He agitado bien la bolsa de nombres. Palabra de muñeco.'];
+const FRASES_SUSPENSE = ['Uy, uy, uy…', '¿Seguro…?', 'Un momentito…'];
+const FRASES_FIN = ['¡Que no se entere nadie!', 'Tu secreto está a salvo conmigo. Bueno, hasta que salga el sol.', '¡A por el mejor regalo!'];
+const azar = l => l[Math.floor(Math.random() * l.length)];
+function decir(t) { const b = $('bubble'); b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop') }
+
+/* sonido hecho en el propio móvil: sin archivos */
+let ac = null, mute = store.get('sorteo-mute', false);
+$('sound').textContent = mute ? '🔇' : '🔊';
+$('sound').onclick = () => { mute = !mute; store.set('sorteo-mute', mute); $('sound').textContent = mute ? '🔇' : '🔊' };
+function nota(f, t0, dur, tipo = 'sine', vol = .18) {
+  if (mute || !ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, ac.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t0 + dur);
+  o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + dur + .05);
+}
+const tic = () => nota(1300, 0, .04, 'triangle', .09);
+const campanas = () => [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => nota(f, i * .11, .6, 'sine', .14));
+const vibra = pat => { try { navigator.vibrate && navigator.vibrate(pat) } catch {} };
+
 function show(tok) {
   try { data = dec(tok) } catch { return false }
   document.body.classList.add('r');
-  $('giftBtn').classList.remove('open'); $('result').classList.remove('show'); $('slotbox').classList.remove('show'); $('tap').hidden = false;
-  $('hi').textContent = `¡Hola, ${data.g}!`; scrollTo(0, 0); return true;
+  $('giftBtn').classList.remove('open'); $('result').classList.remove('show'); $('slotbox').classList.remove('show'); $('slot').classList.remove('win'); $('tap').hidden = false;
+  $('hi').textContent = `¡Hola, ${data.g}!`; decir(azar(FRASES_ANTES)); scrollTo(0, 0); return true;
 }
 function resultado() {
   $('who').textContent = data.r;
-  $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : '', data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>');
+  let cuenta = '';
+  if (data.d) { const dias = Math.ceil((new Date(data.d + 'T12:00') - new Date()) / 864e5); if (dias > 1) cuenta = `<br><span class="count">Faltan ${dias} días</span>`; else if (dias === 1) cuenta = '<br><span class="count">¡Es mañana!</span>'; else if (dias === 0) cuenta = '<br><span class="count">¡Es hoy!</span>' }
+  $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : '', data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>') + cuenta;
   $('result').classList.add('show');
 }
 function tombola() {
   const otros = (Array.isArray(data.a) ? data.a : []).filter(n => n !== data.g);
   const pool = otros.length > 1 ? otros : [data.r, '…', '?'];
   const items = [];
-  for (let i = 0; i < 34; i++) { let n; do { n = pool[Math.floor(Math.random() * pool.length)] } while (pool.length > 1 && n === items[items.length - 1]); items.push(n) }
+  for (let i = 0; i < 34; i++) { let n; do { n = azar(pool) } while (pool.length > 1 && n === items[items.length - 1]); items.push(n) }
+  /* el penúltimo es otro nombre: se para ahí, duda… y salta al bueno */
   if (items[items.length - 1] === data.r) items.push(pool.find(n => n !== data.r) || '…');
   items.push(data.r);
-  const reel = $('reel');
+  const H = 96, last = items.length - 1, reel = $('reel');
   reel.innerHTML = items.map(n => `<div>${esc(n)}</div>`).join('');
   reel.style.transition = 'none'; reel.style.transform = 'translateY(0)';
   $('slotTxt').textContent = 'El muñeco está sorteando…';
@@ -332,19 +364,34 @@ function tombola() {
   $('slotbox').scrollIntoView({behavior: 'smooth', block: 'center'});
   const fin = () => {
     $('slotTxt').textContent = '¡Te ha tocado!';
+    $('slot').classList.add('win'); campanas(); vibra([80, 50, 160]); decir(azar(FRASES_FIN));
     const r = $('slotbox').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2);
-    setTimeout(() => { resultado(); $('result').scrollIntoView({behavior: 'smooth', block: 'center'}) }, 700);
+    setTimeout(() => burst(r.left + 30, r.top), 250); setTimeout(() => burst(r.right - 30, r.top), 450);
+    setTimeout(() => { resultado(); $('result').scrollIntoView({behavior: 'smooth', block: 'center'}) }, 900);
   };
-  if (reduce) { reel.style.transform = `translateY(-${(items.length - 1) * 96}px)`; return fin() }
+  if (reduce) { reel.style.transform = `translateY(-${last * H}px)`; return fin() }
+  /* clic en cada nombre que pasa */
+  let prev = 0, vivo = true;
+  const mira = () => { if (!vivo) return; const y = -new DOMMatrix(getComputedStyle(reel).transform).m42; const i = Math.round(y / H); if (i !== prev) { prev = i; tic() } requestAnimationFrame(mira) };
+  requestAnimationFrame(mira);
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    reel.style.transition = 'transform 4.2s cubic-bezier(.12,.72,.18,1)';
-    reel.style.transform = `translateY(-${(items.length - 1) * 96}px)`;
+    reel.style.transition = 'transform 4s cubic-bezier(.12,.72,.18,1)';
+    reel.style.transform = `translateY(-${(last - 1) * H}px)`;
   }));
-  reel.addEventListener('transitionend', fin, {once: true});
+  reel.addEventListener('transitionend', () => {
+    $('slotTxt').textContent = azar(FRASES_SUSPENSE); decir('Mmm… espera, espera…'); vibra(30);
+    setTimeout(() => {
+      reel.style.transition = 'transform .7s cubic-bezier(.3,1.6,.5,1)';
+      reel.style.transform = `translateY(-${last * H}px)`;
+      reel.addEventListener('transitionend', () => { vivo = false; fin() }, {once: true});
+    }, 1100);
+  }, {once: true});
 }
 $('giftBtn').onclick = () => {
   if (!data || $('giftBtn').classList.contains('open')) return;
-  $('giftBtn').classList.add('open'); $('tap').hidden = true;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume() } catch { ac = null }
+  [523, 659, 784].forEach((f, i) => nota(f, i * .07, .25, 'triangle', .12));
+  $('giftBtn').classList.add('open'); $('tap').hidden = true; decir('¡Allá vamos!');
   const r = $('giftBtn').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 3);
   setTimeout(tombola, 600);
 };
