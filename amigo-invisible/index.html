@@ -76,6 +76,14 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
 .open #lid{transform:translate(60px,-120px) rotate(35deg)}
 .giftwrap:not(.open) svg{animation:wob 2.2s ease-in-out infinite}
 @keyframes wob{0%,78%,100%{transform:rotate(0)}84%{transform:rotate(-5deg)}90%{transform:rotate(5deg)}96%{transform:rotate(-2deg)}}
+.slotbox{display:none;width:min(360px,92vw);margin-top:8px;text-align:center}.slotbox.show{display:block}
+.slotbox p{margin:0 0 8px;font-weight:800;color:var(--gold);font-size:18px}
+.slot{position:relative;height:96px;overflow:hidden;border-radius:24px;background:var(--paper);box-shadow:inset 0 10px 14px -8px #0005,inset 0 -10px 14px -8px #0005,0 0 0 6px var(--gold),0 16px 30px #0007}
+.slot::before,.slot::after{content:"";position:absolute;left:0;right:0;height:26px;z-index:2;pointer-events:none}
+.slot::before{top:0;background:linear-gradient(#f7efe0,#f7efe000)}.slot::after{bottom:0;background:linear-gradient(#f7efe000,#f7efe0)}
+.reel{will-change:transform}
+.reel div{height:96px;display:flex;align-items:center;justify-content:center;font:700 40px Fredoka,sans-serif;color:#3a2a1a;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reel div:last-child{color:var(--red2)}
 .result{display:none;background:var(--paper);color:#3a2a1a;border-radius:24px;padding:22px;max-width:420px;width:100%;box-shadow:0 18px 40px #0007;animation:up .7s cubic-bezier(.2,1.3,.4,1);margin-top:10px}
 .result.show{display:block}
 @keyframes up{from{transform:translateY(60px) scale(.9);opacity:0}}
@@ -138,11 +146,12 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
 
 <section id="reveal">
  <h1 id="hi" style="font-size:clamp(36px,10vw,52px)">¡Hola!</h1>
- <p class="sub" id="tap">El muñeco te ha traído algo. Toca el regalo.</p>
+ <p class="sub" id="tap">El muñeco ha preparado tu sorteo. Toca el regalo para empezar.</p>
  <div class="stage">
   <svg class="snowman" viewBox="0 0 240 280" aria-hidden="true"><use href="#sm"/><use href="#armR" class="wave"/></svg>
   <button class="giftwrap" id="giftBtn" aria-label="Abrir el regalo"><svg viewBox="0 0 300 300"><use href="#giftBody"/><g id="lid"><use href="#giftLid"/></g></svg></button>
  </div>
+ <div class="slotbox" id="slotbox"><p id="slotTxt">El muñeco está sorteando…</p><div class="slot"><div class="reel" id="reel"></div></div></div>
  <div class="result" id="result">
   <div>Te ha tocado regalar a</div>
   <div class="who" id="who"></div>
@@ -260,7 +269,7 @@ function hacer() {
   if (new Set(low).size !== low.length) return $('err').textContent = 'Hay dos nombres iguales: ponles algo distinto.';
   const res = sortear(list);
   if (!res) return $('err').textContent = 'Así no sale ningún reparto posible. Añade a alguien más.';
-  sobres = list.map((p, k) => ({name: p.name, t: enc({g: p.name, r: list[res[k]].name, b: st.b, d: st.d})}));
+  sobres = list.map((p, k) => ({name: p.name, t: enc({g: p.name, r: list[res[k]].name, b: st.b, d: st.d, a: list.map(x => x.name)})}));
   sent = {}; seen = {}; save();
   const btn = $('draw'); btn.disabled = true; let t = 0;
   const iv = setInterval(() => {
@@ -300,18 +309,44 @@ let data = null;
 function show(tok) {
   try { data = dec(tok) } catch { return false }
   document.body.classList.add('r');
-  $('giftBtn').classList.remove('open'); $('result').classList.remove('show'); $('tap').hidden = false;
+  $('giftBtn').classList.remove('open'); $('result').classList.remove('show'); $('slotbox').classList.remove('show'); $('tap').hidden = false;
   $('hi').textContent = `¡Hola, ${data.g}!`; scrollTo(0, 0); return true;
+}
+function resultado() {
+  $('who').textContent = data.r;
+  $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : '', data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>');
+  $('result').classList.add('show');
+}
+function tombola() {
+  const otros = (Array.isArray(data.a) ? data.a : []).filter(n => n !== data.g);
+  const pool = otros.length > 1 ? otros : [data.r, '…', '?'];
+  const items = [];
+  for (let i = 0; i < 34; i++) { let n; do { n = pool[Math.floor(Math.random() * pool.length)] } while (pool.length > 1 && n === items[items.length - 1]); items.push(n) }
+  if (items[items.length - 1] === data.r) items.push(pool.find(n => n !== data.r) || '…');
+  items.push(data.r);
+  const reel = $('reel');
+  reel.innerHTML = items.map(n => `<div>${esc(n)}</div>`).join('');
+  reel.style.transition = 'none'; reel.style.transform = 'translateY(0)';
+  $('slotTxt').textContent = 'El muñeco está sorteando…';
+  $('slotbox').classList.add('show');
+  $('slotbox').scrollIntoView({behavior: 'smooth', block: 'center'});
+  const fin = () => {
+    $('slotTxt').textContent = '¡Te ha tocado!';
+    const r = $('slotbox').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2);
+    setTimeout(() => { resultado(); $('result').scrollIntoView({behavior: 'smooth', block: 'center'}) }, 700);
+  };
+  if (reduce) { reel.style.transform = `translateY(-${(items.length - 1) * 96}px)`; return fin() }
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    reel.style.transition = 'transform 4.2s cubic-bezier(.12,.72,.18,1)';
+    reel.style.transform = `translateY(-${(items.length - 1) * 96}px)`;
+  }));
+  reel.addEventListener('transitionend', fin, {once: true});
 }
 $('giftBtn').onclick = () => {
   if (!data || $('giftBtn').classList.contains('open')) return;
   $('giftBtn').classList.add('open'); $('tap').hidden = true;
   const r = $('giftBtn').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 3);
-  setTimeout(() => {
-    $('who').textContent = data.r;
-    $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : '', data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>');
-    $('result').classList.add('show'); $('result').scrollIntoView({behavior: 'smooth', block: 'center'});
-  }, 550);
+  setTimeout(tombola, 600);
 };
 $('back').onclick = () => {
   document.body.classList.remove('r'); $('result').classList.remove('show');
