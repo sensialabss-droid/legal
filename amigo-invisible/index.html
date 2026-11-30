@@ -111,11 +111,11 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
  </div>
 
  <div id="form">
-  <h2>¿Quién juega?</h2>
+  <h2>Participantes</h2>
   <div class="fam" id="fam"></div>
-  <p class="note">Las parejas no se tocan entre ellas. Si alguien no juega, deja su nombre en blanco.</p>
+  <p class="note">Si alguien no juega, deja su nombre en blanco.</p>
   <label class="toggle"><input type="checkbox" id="kidsOn"> También juegan los sobrinos</label>
-  <div id="kids" hidden><div class="fam" id="kidsFam"></div><p class="note">Los sobrinos no se tocan entre ellos.</p></div>
+  <div id="kids" hidden><div class="fam" id="kidsFam"></div></div>
 
   <h2>El regalo</h2>
   <div class="fam">
@@ -243,7 +243,7 @@ function dec(h) {
 const fecha = d => { if (!d) return ''; const x = new Date(d + 'T12:00'); return isNaN(x) ? d : x.toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'long'}) };
 
 /* ---- formulario ---- */
-const campo = ([id, lab]) => `<div class="f"><label for="n${id}">${lab}</label><input id="n${id}" data-id="${id}" value="${esc(st.names[id])}" placeholder="Su nombre" autocomplete="off"></div>`;
+const campo = ([id, lab]) => `<div class="f"><input id="n${id}" data-id="${id}" value="${esc(st.names[id])}" placeholder="Nombre" aria-label="Participante" autocomplete="off"></div>`;
 $('fam').innerHTML = ADULTOS.map(campo).join('');
 $('kidsFam').innerHTML = NINOS.map(campo).join('');
 document.querySelectorAll('[data-id]').forEach(el => el.addEventListener('input', () => { st.names[el.dataset.id] = el.value; save() }));
