@@ -1,6 +1,6 @@
 {
- "name": "Amigo invisible",
- "short_name": "Amigo invisible",
+ "name": "El Sorteo",
+ "short_name": "El Sorteo",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
