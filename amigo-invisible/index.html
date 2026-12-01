@@ -394,6 +394,13 @@ const LIBRETA = 'https://el-sorteo.sensialabs.workers.dev';
 let llave = store.get('sorteo-llave', '');
 if (!/^[a-z0-9]{16}$/.test(llave)) { llave = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); store.set('sorteo-llave', llave) }
 const mios = () => store.get('sorteo-mios', {})[sid] || [];
+// Si el servidor tarda en despertar o falla un momento, lo reintenta solo (hasta 4 veces) antes de quejarse.
+async function pide(url, opts) {
+  for (let t = 0; ; t++) {
+    try { const r = await fetch(url, opts); const txt = await r.text(); const j = JSON.parse(txt); return {json: async () => j} }
+    catch (e) { if (t >= 3) throw e; await new Promise(ok => setTimeout(ok, 900 * (t + 1))) }
+  }
+}
 async function leerLibreta() {
   if (!grupo) return;
   try { const r = await fetch(`${LIBRETA}/estado?s=${sid}`, {cache: 'no-store'}); const j = await r.json(); abiertos = new Set(j.abiertos || []); if (!document.body.classList.contains('r')) renderPass() } catch {}
@@ -434,7 +441,7 @@ $('askYes').onclick = async () => {
   if (sala) {
     $('askYes').disabled = true;
     let j = null;
-    try { const r = await fetch(`${LIBRETA}/entrar?s=${sid}&k=${pick}&l=${llave}`, {method: 'POST'}); j = await r.json() } catch {}
+    try { const r = await pide(`${LIBRETA}/entrar?s=${sid}&k=${pick}&l=${llave}`, {method: 'POST'}); j = await r.json() } catch {}
     $('askYes').disabled = false;
     if (!j) { aviso('Uy, no me llega internet. Prueba otra vez en un momento 📶'); return false }
     if (!j.ok) { if ($('codebox').classList.contains('show')) return false; abiertos.add(pick); renderPass(); aviso('¡Llegas tarde! Ese nombre ya lo ha cogido alguien. 🙈'); return false }
@@ -514,7 +521,7 @@ $('vbtns').addEventListener('click', async ev => {
   const b = ev.target.closest('.vb'); if (!b || pick < 0) return;
   const v = +b.dataset.v;
   try {
-    const r = await fetch(`${LIBRETA}/votar?s=${sid}&k=${pick}&l=${llave}&v=${v}`, {method: 'POST'}); const j = await r.json();
+    const r = await pide(`${LIBRETA}/votar?s=${sid}&k=${pick}&l=${llave}&v=${v}`, {method: 'POST'}); const j = await r.json();
     if (j.ok) { voto.mio = v; voto.votos = j.votos; pintaVoto(); nota(660, 0, .1, 'triangle', .1); nota(990, .08, .14, 'triangle', .1); pingDice(v === 50 ? '¡50! Así me gusta, a lo grande 🤑' : '40 € y unas croquetas, ¡trato hecho! 😋') }
   } catch { habla('Uy, no me llega internet. Vota otra vez 📶') }
 });
@@ -524,7 +531,7 @@ $('myWishSave').onclick = async () => {
   $('myWishSave').disabled = true;
   $('myWishSave').textContent = 'Guardando…';
   try {
-    const r = await fetch(`${LIBRETA}/deseo?s=${sid}&k=${k}&l=${llave}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({txt})}); const j = await r.json();
+    const r = await pide(`${LIBRETA}/deseo?s=${sid}&k=${k}&l=${llave}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({txt})}); const j = await r.json();
     if (j.ok) {
       miDeseo = txt; $('myWishOk').hidden = false; $('myWishSave').textContent = '✓ Guardado';
       const bb = $('myWishSave').getBoundingClientRect(); burst(bb.left + bb.width / 2, bb.top);
@@ -604,7 +611,7 @@ function route() {
     document.body.classList.add('pm'); document.body.classList.remove('r');
     $('passH').textContent = '¿Quién eres?'; $('passSub').textContent = 'Toca tu nombre: el muñeco hace el sorteo y te dice a quién te toca. ¡Sin cotillear el de los demás!';
     $('askSub').textContent = 'Palabrita de muñeco de nieve: no toques el de nadie más 🤞'; $('passOut').hidden = true;
-    fetch(`${LIBRETA}/sala?s=${sid}`, {cache: 'no-store'}).then(r => r.json()).then(j => {
+    pide(`${LIBRETA}/sala?s=${sid}`, {cache: 'no-store'}).then(r => r.json()).then(j => {
       if (!j.nombres) return;
       lista = j.nombres.map(n => ({name: n})); abiertos = new Set(j.abiertos || []); renderPass();
       const m = mios(); if (m.length) setTimeout(() => aviso(`¡Hola otra vez, ${j.nombres[m[0]]}! Toca tu nombre para volver a entrar 👋`, 6000), 3600);
