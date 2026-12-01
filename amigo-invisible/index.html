@@ -84,7 +84,8 @@ h2{font-size:24px;margin:26px 0 10px}
 .mywish p{margin:6px 0 0;font-weight:800;color:#1b7a46;font-size:14px}
 .wishcard{margin-top:14px;padding:14px 16px;border-radius:18px;background:#fff;border:2px dashed #e0a92e;text-align:left}
 .wishcard h3{margin:0 0 6px;font:700 18px Fredoka,sans-serif;color:#a51b2e}
-.wishcard ul{margin:0;padding-left:20px}.wishcard li{margin:3px 0}
+.wishcard ul{margin:0;padding-left:20px}.wishcard li{margin:3px 0;overflow-wrap:anywhere}
+.wishcard a.enl{display:inline-block;margin:2px 0;padding:6px 12px;border-radius:999px;background:#a51b2e;color:#fff;font-weight:800;text-decoration:none}
 .left{margin-top:14px;font-weight:800;color:var(--gold);text-align:center}
 input{width:100%;font:inherit;font-size:17px;color:var(--ink);background:#ffffff12;border:2px solid transparent;border-radius:999px;padding:11px 16px;min-height:48px}
 input::placeholder{color:#bcd3c799}
@@ -252,7 +253,7 @@ body.r #home,body.r #pass{display:none}body.r #reveal{display:flex}
   <p class="facts" id="facts"></p>
   <div class="wishcard" id="wishcard" hidden><h3 id="wishTitle"></h3><ul id="wishList"></ul><img id="wishImg" class="wishimg" alt="Foto de lo que le gustaría" hidden><p class="small" id="wishWait" hidden style="color:#7a6550;margin:4px 0 0">Todavía no lo ha escrito. Vuelve a entrar más adelante y te aparecerá aquí.</p></div>
   <div class="vote" id="votebox" hidden><h3>💶 ¿Cuánto gastamos?</h3><div class="vbtns" id="vbtns"></div><p id="voteTxt"></p></div>
-  <div class="mywish" id="mywish" hidden><h3>🎁 ¿Y a ti qué te gustaría?</h3><textarea id="myWishTxt" maxlength="300" placeholder="Un libro, una bufanda, unos calcetines con renos…"></textarea><button class="btn" id="myWishSave">Guardar</button><label class="btn fotobtn" id="myImgBtn">📷 Añadir foto<input type="file" id="myImgIn" accept="image/*" hidden></label><img id="myImg" class="wishimg" alt="Tu foto" hidden><button class="link fotoq" id="myImgDel" hidden>Quitar la foto</button><p id="myWishOk" hidden>✅ ¡Guardado! Se lo chivo solo a quien te regala 🤫</p><p class="mycode">🔑 Tu código secreto: <b id="myCode"></b><br>Con este móvil entras siempre sin él. Si un día entras desde otro móvil, toca tu nombre y escríbelo.</p></div>
+  <div class="mywish" id="mywish" hidden><h3>🎁 ¿Y a ti qué te gustaría?</h3><textarea id="myWishTxt" maxlength="800" placeholder="Un libro, una bufanda… o pega aquí el enlace de la tienda"></textarea><button class="btn" id="myWishSave">Guardar</button><label class="btn fotobtn" id="myImgBtn">📷 Añadir foto<input type="file" id="myImgIn" accept="image/*" hidden></label><img id="myImg" class="wishimg" alt="Tu foto" hidden><button class="link fotoq" id="myImgDel" hidden>Quitar la foto</button><p id="myWishOk" hidden>✅ ¡Guardado! Se lo chivo solo a quien te regala 🤫</p><p class="mycode">🔑 Tu código secreto: <b id="myCode"></b><br>Con este móvil entras siempre sin él. Si un día entras desde otro móvil, toca tu nombre y escríbelo.</p></div>
   <p class="shh">Shhh… ni una palabra.</p>
  </div>
  <button class="link" id="back">Ir al inicio</button>
@@ -448,10 +449,14 @@ $('askYes').onclick = async () => {
     $('askYes').disabled = false;
     if (!j) { aviso('Uy, no me llega internet. Prueba otra vez en un momento 📶'); return false }
     if (!j.ok) { if ($('codebox').classList.contains('show')) return false; abiertos.add(pick); renderPass(); aviso('¡Llegas tarde! Ese nombre ya lo ha cogido alguien. 🙈'); return false }
-    const m = store.get('sorteo-mios', {}); m[sid] = [...new Set([...(m[sid] || []), pick])]; store.set('sorteo-mios', m);
+    const m = store.get('sorteo-mios', {}), yaEra = (m[sid] || []).includes(pick); m[sid] = [...new Set([...(m[sid] || []), pick])]; store.set('sorteo-mios', m);
     miDeseo = j.miDeseo || ''; miFoto = j.miFoto || '';
     voto = {opciones: j.opciones || [], votos: j.votos, mio: j.miVoto || 0, n: (j.nombres || []).length};
     showData({g: j.yo, r: j.r, i: j.deseo, f: j.foto || '', b: j.precio, d: j.fecha, a: j.nombres}); $('back').textContent = 'Volver a los nombres';
+    if (yaEra || (store.get('sorteo-visto', {})[sid] || []).includes(pick)) {
+      $('giftBtn').classList.add('open'); $('tap').hidden = true; $('hi').textContent = `¡Hola otra vez, ${j.yo}!`;
+      resultado(); setTimeout(() => $('result').scrollIntoView({behavior: 'smooth', block: 'start'}), 300);
+    }
     return true;
   }
   if (grupo && sid) {
@@ -498,11 +503,13 @@ function showData(o) {
   $('hi').textContent = `¡Hola, ${data.g}!`; decir(azar(FRASES_ANTES)); scrollTo(0, 0); return true;
 }
 function resultado() {
+  if (sala && pick >= 0) { const v = store.get('sorteo-visto', {}); v[sid] = [...new Set([...(v[sid] || []), pick])]; store.set('sorteo-visto', v) }
   $('who').textContent = data.r;
   let cuenta = '';
   if (data.d) { const dias = Math.ceil((new Date(data.d + 'T12:00') - new Date()) / 864e5); if (dias > 1) cuenta = `<br><span class="count">Faltan ${dias} días</span>`; else if (dias === 1) cuenta = '<br><span class="count">¡Es mañana!</span>'; else if (dias === 0) cuenta = '<br><span class="count">¡Es hoy!</span>' }
   $('facts').innerHTML = [data.b ? `<b>Precio:</b> hasta ${esc(data.b)} €` : (sala ? '<b>Precio:</b> lo votamos aquí abajo 👇' : ''), data.d ? `<b>Entrega:</b> ${esc(fecha(data.d))}` : ''].filter(Boolean).join('<br>') + cuenta;
-  const w = String(data.i || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+  const urls = [], w = String(data.i || '').replace(/https?:\/\/[^\s<>"']+/gi, u => `\u0001${urls.push(u) - 1}\u0002`)
+    .split(/[,;\n]+/).map(x => x.trim()).filter(Boolean).map(x => x.replace(/\u0001(\d+)\u0002/g, (_, n) => `\u0001${urls[n]}\u0002`));
   const f = sala && data.f ? data.f : '';
   $('wishcard').hidden = !w.length && !f && !sala; $('wishWait').hidden = !!w.length || !!f;
   $('wishImg').hidden = !f; if (f) $('wishImg').src = f; else $('wishImg').removeAttribute('src');
@@ -510,8 +517,16 @@ function resultado() {
   $('mywish').hidden = !sala; $('myWishTxt').value = miDeseo; $('myWishOk').hidden = true; $('myCode').textContent = llave.match(/.{1,4}/g).join('-');
   pintaVoto();
   $('wishTitle').textContent = `🎁 A ${data.r} le gustaría:`;
-  $('wishList').innerHTML = w.map(x => `<li>${esc(x)}</li>`).join('');
+  $('wishList').innerHTML = w.map(x => `<li>${enlaces(x)}</li>`).join('');
   $('result').classList.add('show');
+}
+// Los enlaces del deseo se pueden tocar: botón «Ver en …» que abre la tienda aparte.
+function enlaces(x) {
+  return x.split(/\u0001([^\u0002]*)\u0002/).map((t, i) => {
+    if (!(i % 2)) return esc(t);
+    let host = ''; try { const u = new URL(t); if (!/^https?:$/.test(u.protocol)) return esc(t); host = u.hostname.replace(/^www\./, '') } catch { return esc(t) }
+    return `<a class="enl" href="${esc(t)}" target="_blank" rel="noopener noreferrer">🔗 Ver en ${esc(host)}</a>`;
+  }).join('');
 }
 function pintaMiFoto() {
   $('myImg').hidden = !miFoto; if (miFoto) $('myImg').src = miFoto; else $('myImg').removeAttribute('src');
