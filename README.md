@@ -14,6 +14,7 @@ servidas como sitio estático (GitHub Pages).
 | Colmenar | `com.sensialabs.colmenar` | `colmenar/privacy.html` | `colmenar/terms.html` |
 | Farsante | `com.sensialabs.farsante` | `farsante/privacy.html` | `farsante/terms.html` |
 | Agenda de citas | `com.sensialabs.agendacitas` | `agendacitas/privacy.html` | `agendacitas/terms.html` |
+| Que Ponerme | `com.sensialabs.armario` | `armario/privacy.html` | `armario/terms.html` |
 
 Web: `https://sensialabss-droid.github.io/legal/`
 
