@@ -18,4 +18,4 @@ servidas como sitio estático (GitHub Pages).
 
 Web: `https://sensialabss-droid.github.io/legal/`
 
-Contacto: `sensialabss@gmail.com`.
+Contacto: `ayuda@sensialabss.com`.
